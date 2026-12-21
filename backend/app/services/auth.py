@@ -13,6 +13,7 @@ from app.core.security import (
     token_hash,
     verify_password,
 )
+from app.models.customer import Customer
 from app.models.refresh import RefreshToken
 from app.models.reset import PasswordResetToken
 from app.models.role import Role
@@ -39,6 +40,16 @@ def register(session: Session, email: str, password: str) -> User:
         role_id=_role_by_name(session, "CUSTOMER").id,
     )
     session.add(user)
+    session.flush()
+
+    # A customer without a profile is a broken account: every /customers/me route 404s and the
+    # first thing a new user sees is an error. The name is a placeholder they can edit.
+    session.add(
+        Customer(
+            user_id=user.id,
+            full_name=email.split("@")[0].replace(".", " ").replace("_", " ").title(),
+        )
+    )
     session.commit()
     return user
 

@@ -3,9 +3,11 @@ from logging.config import fileConfig
 from alembic import context
 from app.core.settings import get_settings
 from app.database.base import Base
+from app.models.customer import Customer  # noqa: F401
 from app.models.refresh import RefreshToken  # noqa: F401
 from app.models.reset import PasswordResetToken  # noqa: F401
 from app.models.role import Role  # noqa: F401
+from app.models.transaction import Transaction  # noqa: F401
 from app.models.user import User  # noqa: F401
 from sqlalchemy import engine_from_config, pool
 

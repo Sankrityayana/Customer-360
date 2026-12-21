@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerificationError
+from argon2.exceptions import InvalidHashError, VerificationError
 
 # Argon2id with library defaults: memory-hard, so a stolen hash is expensive to attack.
 _hasher = PasswordHasher()
@@ -15,9 +15,11 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    # InvalidHashError is a ValueError, not a VerificationError, so a corrupted hash in the
+    # column would raise instead of returning False and turn a login into a 500.
     try:
         return _hasher.verify(password_hash, password)
-    except VerificationError:
+    except (VerificationError, InvalidHashError):
         return False
 
 
