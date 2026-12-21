@@ -1,0 +1,38 @@
+from functools import lru_cache
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # Failing here means the process never starts, which is better than failing on the first
+    # request in front of someone.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = Field(min_length=1)
+    database_url_direct: str | None = None
+    api_token: str = Field(min_length=16)
+    jwt_secret: str = Field(min_length=32)
+    cors_origins: list[str] = Field(min_length=1)
+    app_env: str = "development"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 14
+
+    @model_validator(mode="after")
+    def database_must_be_postgres(self):
+        # Tests run on SQLite for speed; anything else must point at Postgres, so a misconfigured
+        # deployment fails at startup rather than writing to a file nobody backs up.
+        if self.app_env != "test" and not self.database_url.startswith("postgresql"):
+            raise ValueError("database_url must be a postgresql URL unless app_env is test")
+        return self
+
+    @property
+    def migration_url(self) -> str:
+        # Supabase's pooler is fine for queries and unreliable for DDL, so migrations take the
+        # direct connection when one is configured.
+        return self.database_url_direct or self.database_url
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
