@@ -105,3 +105,12 @@ def test_every_env_template_is_tracked():
     for template in (".env.example", "frontend/.env.example"):
         assert (ROOT / template).exists(), f"{template} is missing from disk"
         assert template in tracked, f"{template} is not tracked by git"
+
+
+def test_the_home_page_does_not_fetch_from_a_server_component():
+    # A server component calling a relative /api URL needs an absolute base and manual cookie
+    # forwarding; the page is a client component so neither can be got wrong.
+    page = read("frontend/app/page.tsx")
+
+    assert '"use client"' in page
+    assert "currentSession" in page

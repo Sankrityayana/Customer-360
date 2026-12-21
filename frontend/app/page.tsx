@@ -1,17 +1,21 @@
-import { api } from "@/lib/api";
+"use client";
 
-type Health = { status: string };
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
-export default async function Home() {
-  let status = "unreachable";
-  let detail = "";
+import { currentSession, type Session } from "@/lib/session";
 
-  try {
-    const health = await api<Health>("/health");
-    status = health.status;
-  } catch (error) {
-    detail = error instanceof Error ? error.message : "unknown error";
-  }
+export default function Home() {
+  // Client-side on purpose: a server component would have to forward the cookie and use an
+  // absolute URL, which is two ways to get this wrong for no benefit.
+  const [session, setSession] = useState<Session | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    currentSession()
+      .then(setSession)
+      .finally(() => setChecked(true));
+  }, []);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 p-8">
@@ -19,13 +23,23 @@ export default async function Home() {
       <p className="text-neutral-400">
         Service and dispute management. Synthetic data only.
       </p>
-      <dl className="rounded border border-neutral-800 p-4 text-sm">
-        <dt className="text-neutral-500">API</dt>
-        <dd className={status === "ok" ? "text-emerald-400" : "text-red-400"}>
-          {status}
-          {detail ? ` — ${detail}` : ""}
-        </dd>
-      </dl>
+
+      {!checked ? (
+        <p className="text-sm text-neutral-500">Checking session…</p>
+      ) : session ? (
+        <dl className="rounded border border-neutral-800 p-4 text-sm">
+          <dt className="text-neutral-500">Signed in as</dt>
+          <dd>
+            {session.email} — {session.role}
+          </dd>
+        </dl>
+      ) : (
+        <p className="text-sm">
+          <Link className="underline" href="/login">Sign in</Link>
+          {" · "}
+          <Link className="underline" href="/register">Create an account</Link>
+        </p>
+      )}
     </main>
   );
 }

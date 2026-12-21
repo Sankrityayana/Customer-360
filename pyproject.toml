@@ -9,3 +9,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+# FastAPI's Depends() is a marker, not a value evaluated per call, so B008 does not apply to
+# route signatures. Every other module still gets the rule.
+[tool.ruff.lint.per-file-ignores]
+"backend/app/api/*.py" = ["B008"]
+"backend/app/database/deps.py" = ["B008"]
