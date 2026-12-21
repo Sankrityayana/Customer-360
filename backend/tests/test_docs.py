@@ -73,3 +73,35 @@ def test_no_secret_is_committed():
 @pytest.mark.parametrize("path", ["README.md", "docs/architecture.md", "docs/database-design.md"])
 def test_documents_are_substantial(path):
     assert len(read(path)) > 800
+
+
+def test_the_lint_script_can_actually_fail():
+    # A linter that only warns exits 0 and is a CI step that can never fail. That is worse
+    # than no step, because it looks like a check.
+    import json
+
+    scripts = json.loads((ROOT / "frontend/package.json").read_text())["scripts"]
+
+    assert "--max-warnings=0" in scripts["lint"]
+    assert scripts["lint"].startswith("eslint .")
+
+
+def test_the_readme_start_command_matches_a_real_entry_point():
+    # The README once told the reader to start an app object that could be None.
+    readme = (ROOT / "README.md").read_text()
+
+    assert "app.main:app_factory --factory" in readme
+
+
+def test_every_env_template_is_tracked():
+    # create-next-app writes a .gitignore with `.env*`, which silently hid the frontend
+    # template and broke the setup instructions on a fresh clone.
+    import subprocess
+
+    tracked = subprocess.run(
+        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+
+    for template in (".env.example", "frontend/.env.example"):
+        assert (ROOT / template).exists(), f"{template} is missing from disk"
+        assert template in tracked, f"{template} is not tracked by git"
