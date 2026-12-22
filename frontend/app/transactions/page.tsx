@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Card } from "@/components/ui/Card";
 import { DateText } from "@/components/ui/DateText";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Money } from "@/components/ui/Money";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ApiError } from "@/lib/api";
+import { INPUT_CLASS } from "@/components/ui/Input";
 import { getTransactions, type TransactionPage } from "@/lib/customers";
 
 const PAGE_SIZE = 10;
@@ -33,7 +35,7 @@ export default function TransactionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Your transactions</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">Your transactions</h1>
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="flex-1 text-sm">
@@ -45,7 +47,7 @@ export default function TransactionsPage() {
               setOffset(0);
               setSearch(event.target.value);
             }}
-            className="w-full rounded border border-neutral-700 bg-transparent px-3 py-2"
+            className={INPUT_CLASS}
           />
         </label>
         <label className="text-sm">
@@ -56,7 +58,7 @@ export default function TransactionsPage() {
               setOffset(0);
               setStatus(event.target.value);
             }}
-            className="w-full rounded border border-neutral-700 bg-transparent px-3 py-2"
+            className={INPUT_CLASS}
           >
             <option value="">All statuses</option>
             <option value="POSTED">Posted</option>
@@ -67,7 +69,7 @@ export default function TransactionsPage() {
       </div>
 
       {error ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-rose-600">
           {error}
         </p>
       ) : null}
@@ -82,33 +84,34 @@ export default function TransactionsPage() {
       ) : null}
 
       {page && page.items.length > 0 ? (
+        <Card>
         <>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-neutral-500">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="py-2">Date</th>
-                  <th>Merchant</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th />
+                  <th className="px-5 py-3">Date</th>
+                  <th className="py-3">Merchant</th>
+                  <th className="py-3">Amount</th>
+                  <th className="py-3">Status</th>
+                  <th className="py-3" />
                 </tr>
               </thead>
               <tbody>
                 {page.items.map((row) => (
-                  <tr key={row.id} className="border-t border-neutral-800">
-                    <td className="py-2">
+                  <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50">
+                    <td className="px-5 py-3">
                       <DateText iso={row.transaction_date} />
                     </td>
-                    <td>{row.merchant_name}</td>
-                    <td>
+                    <td className="py-3 text-slate-800">{row.merchant_name}</td>
+                    <td className="py-3">
                       <Money amount={row.amount} currency={row.currency} />
                     </td>
-                    <td>
+                    <td className="py-3">
                       <StatusBadge status={row.status} />
                     </td>
-                    <td>
-                      <Link className="underline" href={`/transactions/${row.id}`}>
+                    <td className="py-3 pr-5">
+                      <Link className="font-medium text-indigo-600 hover:text-indigo-700" href={`/transactions/${row.id}`}>
                         View
                       </Link>
                     </td>
@@ -118,7 +121,7 @@ export default function TransactionsPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between text-sm text-neutral-400">
+          <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-sm text-slate-500">
             <span>
               {offset + 1}–{Math.min(offset + PAGE_SIZE, page.total)} of {page.total}
             </span>
@@ -126,20 +129,21 @@ export default function TransactionsPage() {
               <button
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-                className="underline disabled:opacity-40"
+                className="font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-40"
               >
                 Previous
               </button>
               <button
                 disabled={offset + PAGE_SIZE >= page.total}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
-                className="underline disabled:opacity-40"
+                className="font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-40"
               >
                 Next
               </button>
             </span>
           </div>
         </>
+        </Card>
       ) : null}
     </div>
   );

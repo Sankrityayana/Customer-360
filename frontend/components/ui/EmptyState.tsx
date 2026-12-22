@@ -12,11 +12,11 @@ export function EmptyState({
   actionLabel?: string;
 }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded border border-dashed border-neutral-700 p-6">
-      <p className="text-sm font-medium">{title}</p>
-      <p className="text-sm text-neutral-400">{hint}</p>
+    <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+      <p className="text-sm font-medium text-slate-900">{title}</p>
+      <p className="max-w-sm text-sm text-slate-500">{hint}</p>
       {actionHref && actionLabel ? (
-        <Link className="text-sm underline" href={actionHref}>
+        <Link className="mt-1 text-sm font-medium text-indigo-600 hover:text-indigo-700" href={actionHref}>
           {actionLabel}
         </Link>
       ) : null}

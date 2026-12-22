@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FieldError } from "@/components/ui/FieldError";
+import { INPUT_CLASS, LABEL_CLASS } from "@/components/ui/Input";
 import { ApiError } from "@/lib/api";
 import { post } from "@/lib/session";
 
@@ -32,25 +33,25 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={LABEL_CLASS}>
         Email
         <input
           type="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="rounded border border-neutral-700 bg-transparent px-3 py-2"
+          className={INPUT_CLASS}
         />
         <FieldError message={error?.field === "email" ? error.message : undefined} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={LABEL_CLASS}>
         Password
         <input
           type="password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="rounded border border-neutral-700 bg-transparent px-3 py-2"
+          className={INPUT_CLASS}
         />
         <FieldError message={error?.field === "password" ? error.message : undefined} />
       </label>
@@ -58,7 +59,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={busy}
-        className="rounded bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-900 disabled:opacity-50"
+        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { INPUT_CLASS, LABEL_CLASS } from "@/components/ui/Input";
 import { DISPUTE_CATEGORIES, REQUEST_CATEGORIES, humanise } from "@/lib/cases";
 import { getTransactions, type Transaction } from "@/lib/customers";
 import { ensureCsrf } from "@/lib/session";
@@ -61,10 +62,10 @@ export default function NewCasePage() {
   }
 
   return (
-    <div className="flex max-w-lg flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Raise a case</h1>
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <h1 className="text-2xl font-semibold text-slate-900">Raise a case</h1>
       <form onSubmit={submit} className="flex flex-col gap-4 text-sm">
-        <label className="flex flex-col gap-1">
+        <label className={LABEL_CLASS}>
           Type
           <select
             value={caseType}
@@ -74,7 +75,7 @@ export default function NewCasePage() {
                 event.target.value === "DISPUTE" ? DISPUTE_CATEGORIES[0] : REQUEST_CATEGORIES[0],
               );
             }}
-            className="rounded border border-neutral-700 bg-transparent px-3 py-2"
+            className={INPUT_CLASS}
           >
             <option value="DISPUTE">Dispute a transaction</option>
             <option value="SERVICE_REQUEST">Service request</option>
@@ -82,13 +83,13 @@ export default function NewCasePage() {
         </label>
 
         {caseType === "DISPUTE" ? (
-          <label className="flex flex-col gap-1">
+          <label className={LABEL_CLASS}>
             Transaction
             <select
               required
               value={transactionId}
               onChange={(event) => setTransactionId(event.target.value)}
-              className="rounded border border-neutral-700 bg-transparent px-3 py-2"
+              className={INPUT_CLASS}
             >
               <option value="">Choose one</option>
               {transactions.map((row) => (
@@ -100,12 +101,12 @@ export default function NewCasePage() {
           </label>
         ) : null}
 
-        <label className="flex flex-col gap-1">
+        <label className={LABEL_CLASS}>
           Category
           <select
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            className="rounded border border-neutral-700 bg-transparent px-3 py-2"
+            className={INPUT_CLASS}
           >
             {categories.map((value) => (
               <option key={value} value={value}>
@@ -115,7 +116,7 @@ export default function NewCasePage() {
           </select>
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className={LABEL_CLASS}>
           What happened
           <textarea
             required
@@ -123,16 +124,16 @@ export default function NewCasePage() {
             rows={5}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            className="rounded border border-neutral-700 bg-transparent px-3 py-2"
+            className={INPUT_CLASS}
           />
-          <span className="text-xs text-neutral-500">At least 20 characters.</span>
+          <span className="text-xs font-normal text-slate-500">At least 20 characters.</span>
         </label>
 
-        {error ? <p className="text-red-400">{error}</p> : null}
+        {error ? <p role="alert" className="text-rose-600">{error}</p> : null}
         <button
           type="submit"
           disabled={busy}
-          className="rounded bg-neutral-100 px-3 py-2 font-medium text-neutral-900 disabled:opacity-50"
+          className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
         >
           {busy ? "Submitting…" : "Submit case"}
         </button>

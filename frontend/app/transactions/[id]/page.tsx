@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import { DateText } from "@/components/ui/DateText";
+import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { Money } from "@/components/ui/Money";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getTransaction, type Transaction } from "@/lib/customers";
@@ -24,36 +25,36 @@ export default function TransactionDetailPage() {
       );
   }, [params?.id]);
 
-  if (error) return <p className="p-8 text-sm text-red-400">{error}</p>;
-  if (!row) return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
+  if (error) return <p role="alert" className="text-sm text-rose-600">{error}</p>;
+  if (!row) return <SkeletonBlock className="h-40" />;
 
   return (
-    <div className="flex max-w-md flex-col gap-4">
-      <Link className="text-sm underline" href="/transactions">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
+      <Link className="text-sm font-medium text-indigo-600 hover:text-indigo-700" href="/transactions">
         Back to transactions
       </Link>
-      <h1 className="text-2xl font-semibold">{row.merchant_name}</h1>
-      <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between border-b border-neutral-800 py-1">
-          <dt className="text-neutral-500">Amount</dt>
+      <h1 className="text-2xl font-semibold text-slate-900">{row.merchant_name}</h1>
+      <dl className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+        <div className="flex justify-between border-b border-slate-100 py-1.5">
+          <dt className="text-slate-500">Amount</dt>
           <dd>
             <Money amount={row.amount} currency={row.currency} />
           </dd>
         </div>
-        <div className="flex justify-between border-b border-neutral-800 py-1">
-          <dt className="text-neutral-500">Date</dt>
+        <div className="flex justify-between border-b border-slate-100 py-1.5">
+          <dt className="text-slate-500">Date</dt>
           <dd>
             <DateText iso={row.transaction_date} />
           </dd>
         </div>
-        <div className="flex justify-between border-b border-neutral-800 py-1">
-          <dt className="text-neutral-500">Status</dt>
+        <div className="flex justify-between border-b border-slate-100 py-1.5">
+          <dt className="text-slate-500">Status</dt>
           <dd>
             <StatusBadge status={row.status} />
           </dd>
         </div>
         <div className="flex justify-between py-1">
-          <dt className="text-neutral-500">Reference</dt>
+          <dt className="text-slate-500">Reference</dt>
           <dd>{row.transaction_reference}</dd>
         </div>
       </dl>

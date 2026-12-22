@@ -12,6 +12,17 @@ const LINKS = [
   { href: "/profile", label: "Profile" },
 ];
 
+function Mark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white"
+    >
+      C
+    </span>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -37,41 +48,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-neutral-800">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
-          <Link href="/" className="font-semibold">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-8">
+          <Link href="/" className="flex items-center gap-2 font-semibold text-slate-900">
+            <Mark />
             Customer 360
           </Link>
 
           {session ? (
-            <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={pathname === link.href ? "page" : undefined}
-                  className={
-                    pathname === link.href
-                      ? "underline underline-offset-4"
-                      : "text-neutral-400 hover:text-neutral-100"
-                  }
-                >
-                  {link.label}
-                </Link>
-              ))}
+            <nav aria-label="Main" className="flex flex-wrap gap-x-1 text-sm">
+              {LINKS.map((link) => {
+                const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={
+                      active
+                        ? "rounded-lg bg-indigo-50 px-3 py-1.5 font-medium text-indigo-700"
+                        : "rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </nav>
           ) : null}
 
-          <div className="ml-auto flex items-center gap-3 text-sm">
+          <div className="ml-auto flex items-center gap-4 text-sm">
             {!checked ? null : session ? (
               <>
-                <span className="hidden text-neutral-500 sm:inline">{session.email}</span>
-                <button onClick={signOut} className="underline">
+                <span className="hidden text-slate-500 sm:inline">{session.email}</span>
+                <button onClick={signOut} className="font-medium text-slate-700 hover:text-slate-900">
                   Sign out
                 </button>
               </>
             ) : (
-              <Link href="/login" className="underline">
+              <Link
+                href="/login"
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700"
+              >
                 Sign in
               </Link>
             )}
@@ -79,10 +97,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">{children}</main>
 
-      <footer className="border-t border-neutral-800 px-4 py-4 text-xs text-neutral-500 sm:px-8">
-        Synthetic data only. No real customer information.
+      <footer className="border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 sm:px-8">
+        Customer 360 · Synthetic data only. No real customer information.
       </footer>
     </div>
   );
