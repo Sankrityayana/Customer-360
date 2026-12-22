@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { ApiError } from "@/lib/api";
 import { getProfile, type Profile } from "@/lib/customers";
 import { patch } from "@/lib/session";
@@ -38,11 +39,11 @@ export default function ProfilePage() {
     }
   }
 
-  if (error) return <p className="p-8 text-sm text-red-400">{error}</p>;
-  if (!profile) return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
+  if (error) return <p role="alert" className="text-sm text-red-400">{error}</p>;
+  if (!profile) return <SkeletonBlock className="h-40" />;
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-8">
+    <div className="flex max-w-md flex-col gap-6">
       <h1 className="text-2xl font-semibold">Your profile</h1>
       <p className="text-sm text-neutral-400">{profile.email}</p>
       <form onSubmit={save} className="flex flex-col gap-4">
@@ -73,6 +74,6 @@ export default function ProfilePage() {
         </button>
         {message ? <p className="text-sm text-emerald-400">{message}</p> : null}
       </form>
-    </main>
+    </div>
   );
 }

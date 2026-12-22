@@ -61,7 +61,7 @@ export default function NewCasePage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-lg flex-col gap-6 p-8">
+    <div className="flex max-w-lg flex-col gap-6">
       <h1 className="text-2xl font-semibold">Raise a case</h1>
       <form onSubmit={submit} className="flex flex-col gap-4 text-sm">
         <label className="flex flex-col gap-1">
@@ -137,6 +137,6 @@ export default function NewCasePage() {
           {busy ? "Submitting…" : "Submit case"}
         </button>
       </form>
-    </main>
+    </div>
   );
 }

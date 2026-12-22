@@ -5,6 +5,9 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
+import { DateText } from "@/components/ui/DateText";
+import { Money } from "@/components/ui/Money";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getTransaction, type Transaction } from "@/lib/customers";
 
 export default function TransactionDetailPage() {
@@ -25,7 +28,7 @@ export default function TransactionDetailPage() {
   if (!row) return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 p-8">
+    <div className="flex max-w-md flex-col gap-4">
       <Link className="text-sm underline" href="/transactions">
         Back to transactions
       </Link>
@@ -34,22 +37,26 @@ export default function TransactionDetailPage() {
         <div className="flex justify-between border-b border-neutral-800 py-1">
           <dt className="text-neutral-500">Amount</dt>
           <dd>
-            {row.currency} {row.amount}
+            <Money amount={row.amount} currency={row.currency} />
           </dd>
         </div>
         <div className="flex justify-between border-b border-neutral-800 py-1">
           <dt className="text-neutral-500">Date</dt>
-          <dd>{row.transaction_date.slice(0, 10)}</dd>
+          <dd>
+            <DateText iso={row.transaction_date} />
+          </dd>
         </div>
         <div className="flex justify-between border-b border-neutral-800 py-1">
           <dt className="text-neutral-500">Status</dt>
-          <dd>{row.status}</dd>
+          <dd>
+            <StatusBadge status={row.status} />
+          </dd>
         </div>
         <div className="flex justify-between py-1">
           <dt className="text-neutral-500">Reference</dt>
           <dd>{row.transaction_reference}</dd>
         </div>
       </dl>
-    </main>
+    </div>
   );
 }

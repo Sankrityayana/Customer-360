@@ -133,3 +133,23 @@ def test_the_workflow_is_valid_yaml():
 
     assert "jobs" in parsed
     assert parsed["jobs"], "the workflow has no jobs"
+
+
+def test_every_ui_primitive_is_actually_used():
+    # A component nobody imports is dead weight that looks like progress.
+    import subprocess
+
+    root = ROOT / "frontend"
+    for name in ("Money", "DateText", "StatusBadge", "EmptyState", "Skeleton", "FieldError"):
+        used = subprocess.run(
+            ["grep", "-rl", f"ui/{name}", "app", "components"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        assert used, f"{name} is defined but never imported"
+
+
+def test_the_password_reset_page_exists():
+    # The backend endpoints existed for phases; without a page the flow is unreachable.
+    assert (ROOT / "frontend/app/reset-password/page.tsx").exists()

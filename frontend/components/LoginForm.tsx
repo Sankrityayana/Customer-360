@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { FieldError } from "@/components/ui/FieldError";
 import { ApiError } from "@/lib/api";
 import { post } from "@/lib/session";
 
@@ -10,12 +11,12 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setError("");
+    setError(null);
     setBusy(true);
     try {
       await post("/auth/login", { email, password });
@@ -23,7 +24,7 @@ export function LoginForm() {
       router.refresh();
     } catch (caught) {
       // The API's message is written for a person; showing the status code would not be.
-      setError(caught instanceof ApiError ? caught.message : "Could not sign in");
+      setError(caught instanceof ApiError ? caught : new ApiError(0, "UNKNOWN", "Could not sign in"));
     } finally {
       setBusy(false);
     }
@@ -40,6 +41,7 @@ export function LoginForm() {
           onChange={(event) => setEmail(event.target.value)}
           className="rounded border border-neutral-700 bg-transparent px-3 py-2"
         />
+        <FieldError message={error?.field === "email" ? error.message : undefined} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Password
@@ -50,8 +52,9 @@ export function LoginForm() {
           onChange={(event) => setPassword(event.target.value)}
           className="rounded border border-neutral-700 bg-transparent px-3 py-2"
         />
+        <FieldError message={error?.field === "password" ? error.message : undefined} />
       </label>
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
+      <FieldError message={error && !error.field ? error.message : undefined} />
       <button
         type="submit"
         disabled={busy}

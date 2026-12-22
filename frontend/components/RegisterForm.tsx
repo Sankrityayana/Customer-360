@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { FieldError } from "@/components/ui/FieldError";
 import { ApiError } from "@/lib/api";
 import { post } from "@/lib/session";
 
@@ -10,18 +11,18 @@ export function RegisterForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setError("");
+    setError(null);
     setBusy(true);
     try {
       await post("/auth/register", { email, password });
       router.push("/login");
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Could not register");
+      setError(caught instanceof ApiError ? caught : new ApiError(0, "UNKNOWN", "Could not register"));
     } finally {
       setBusy(false);
     }
@@ -38,6 +39,7 @@ export function RegisterForm() {
           onChange={(event) => setEmail(event.target.value)}
           className="rounded border border-neutral-700 bg-transparent px-3 py-2"
         />
+        <FieldError message={error?.field === "email" ? error.message : undefined} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Password
@@ -50,8 +52,9 @@ export function RegisterForm() {
           className="rounded border border-neutral-700 bg-transparent px-3 py-2"
         />
         <span className="text-xs text-neutral-500">At least 12 characters.</span>
+        <FieldError message={error?.field === "password" ? error.message : undefined} />
       </label>
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
+      <FieldError message={error && !error.field ? error.message : undefined} />
       <button
         type="submit"
         disabled={busy}

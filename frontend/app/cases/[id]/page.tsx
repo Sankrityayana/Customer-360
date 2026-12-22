@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
+import { DateTimeText } from "@/components/ui/DateText";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getCase, getHistory, humanise, type CaseRow, type HistoryRow } from "@/lib/cases";
 
 export default function CaseDetailPage() {
@@ -28,7 +30,7 @@ export default function CaseDetailPage() {
   if (!row) return <p className="p-8 text-sm text-neutral-500">Loading…</p>;
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 p-8">
+    <div className="flex max-w-2xl flex-col gap-6">
       <Link className="text-sm underline" href="/cases">
         Back to cases
       </Link>
@@ -42,7 +44,9 @@ export default function CaseDetailPage() {
       <dl className="flex flex-col gap-2 text-sm">
         <div className="flex justify-between border-b border-neutral-800 py-1">
           <dt className="text-neutral-500">Status</dt>
-          <dd>{humanise(row.status)}</dd>
+          <dd>
+            <StatusBadge status={row.status} />
+          </dd>
         </div>
         <div className="flex justify-between border-b border-neutral-800 py-1">
           <dt className="text-neutral-500">Priority</dt>
@@ -50,7 +54,9 @@ export default function CaseDetailPage() {
         </div>
         <div className="flex justify-between py-1">
           <dt className="text-neutral-500">Raised</dt>
-          <dd>{row.created_at.slice(0, 10)}</dd>
+          <dd>
+            <DateTimeText iso={row.created_at} />
+          </dd>
         </div>
       </dl>
 
@@ -61,7 +67,9 @@ export default function CaseDetailPage() {
         <ol className="flex flex-col gap-2 text-sm">
           {history.map((entry, index) => (
             <li key={index} className="border-l border-neutral-700 pl-3">
-              <span className="text-neutral-400">{entry.created_at.slice(0, 16).replace("T", " ")}</span>
+              <span className="text-neutral-400">
+                <DateTimeText iso={entry.created_at} />
+              </span>
               {" — "}
               {humanise(entry.action)}
               {entry.new_status ? ` → ${humanise(entry.new_status)}` : ""}
@@ -69,6 +77,6 @@ export default function CaseDetailPage() {
           ))}
         </ol>
       </section>
-    </main>
+    </div>
   );
 }
