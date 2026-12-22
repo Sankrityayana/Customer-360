@@ -7,32 +7,38 @@ assigns and approves; every state change is recorded.
 Independent educational project. Not affiliated with any financial institution, and it never
 touches real accounts, cards or payments.
 
-**Status:** phase 1 of 9 — foundation. Nothing is deployed yet.
+**Status:** phase 5 of 9 — customer portal complete, agent portal next. Nothing is deployed yet.
 
 ## What works today
 
-| | |
+| Area | State |
 |---|---|
-| Backend | FastAPI app factory, settings that refuse to boot misconfigured, one response envelope, error handlers |
-| Database | Alembic chain, `roles` table seeded with the four roles |
-| Frontend | Next.js + TypeScript, one page that calls `/api/v1/health` through the proxy |
-| CI | ruff, migration compile, pytest, `tsc --noEmit`, `next build` |
+| Auth | register, login, refresh rotation, logout, password reset, role gate, CSRF |
+| Customer profile | read and update name and phone; email and role are not editable |
+| Transactions | list, search, status filter, pagination, detail; ownership enforced |
+| Cases | raise a dispute or service request, list, detail, full history timeline |
+| Idempotency | a retried submission returns the original case, not a second one |
+| UI | app shell with navigation, light palette, status badges, empty and error states |
+| Seed data | deterministic synthetic customers, merchants, amounts and dates |
+| CI | ruff, migration compile, pytest, `tsc --noEmit`, eslint, `next build`, CSS check |
+
+**9 of 15 tables, 17 endpoints, 10 pages.**
 
 ## What it will do
 
-| Portal | Who | What |
-|---|---|---|
-| Customer | account holder | profile, transactions, raise a dispute or request, track it |
-| Agent | support | assigned cases, internal notes, request information, propose resolution |
-| Supervisor | team lead | assign, escalate, approve, workload, metrics |
-| Admin | operations | users, roles, audit log |
+| Portal | Who | What | State |
+|---|---|---|---|
+| Customer | account holder | profile, transactions, raise and track a case | **built** |
+| Agent | support | queue, claim, transition, resolution notes | phase 6 |
+| Supervisor | team lead | assign, escalate, approve, workload | phase 7 |
+| Admin | operations | users, roles, audit log | phase 8 |
 
 ## What it will not do
 
 - No real bank connections, card numbers or payments — synthetic data only
 - No claim of affiliation with any institution
 - No microservices, queues or Kubernetes; a modular monolith, deliberately
-- No email delivery in the first release; notifications are in-app
+- No email delivery in the first release; reset tokens are shown in development only
 - No ML or automated dispute decisions
 
 ## Stack
@@ -40,59 +46,96 @@ touches real accounts, cards or payments.
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 |
-| Database | PostgreSQL (Supabase), attachments in Supabase Storage |
+| Database | PostgreSQL (Supabase), attachments in Supabase Storage (phase 7) |
 | Frontend | Next.js, TypeScript strict, Tailwind |
 | Tests | pytest, HTTPX |
 | CI | GitHub Actions |
 
 ## Run it
 
-Backend:
+```bash
+pip install -r backend/requirements-dev.txt
+cp .env.example .env
+```
+
+Fill four values in `.env`:
+
+| Variable | How to get it |
+|---|---|
+| `DATABASE_URL` | Supabase, pooler port 6543, prefixed `postgresql+psycopg://` |
+| `DATABASE_URL_DIRECT` | the same, port 5432 — migrations use this one |
+| `API_TOKEN` | `openssl rand -hex 24` |
+| `JWT_SECRET` | `openssl rand -hex 32` |
+
+Then, from the repository root:
 
 ```bash
-pip install -r backend/requirements.txt
-cp .env.example .env      # fill DATABASE_URL, DATABASE_URL_DIRECT, API_TOKEN, JWT_SECRET
-
 PYTHONPATH=backend python -m alembic -c backend/alembic.ini upgrade head
-PYTHONPATH=backend python -m uvicorn app.main:app_factory --factory --reload
+PYTHONPATH=backend python -m uvicorn app.main:app_factory --factory --port 8000
 ```
-
-Frontend:
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env.local   # API_ORIGIN
-npm run dev
+cd frontend && npm install && API_ORIGIN=http://localhost:8000 npm run dev
 ```
 
-The frontend proxies `/api/*` to the backend, so cookies stay first-party and no CORS or
-third-party-cookie rules apply.
+Open `http://localhost:3000`. The frontend proxies `/api/*` to the backend, so cookies stay
+first-party and no CORS or third-party-cookie rules apply.
+
+Do not source `.env` into the shell: bash strips the quotes around `CORS_ORIGINS`, which is
+JSON, and the app then refuses to start. The app reads `.env` itself.
+
+## Demo data
+
+```bash
+PYTHONPATH=backend python backend/scripts/seed_demo.py --url "$DATABASE_URL" --reset
+```
+
+`--reset` drops and recreates the tables, so it erases existing rows. The same seed always
+produces the same data.
+
+| Account | Password | Transactions |
+|---|---|---|
+| `priya.0@example.com` | `demo-password-123` | 18 |
+| `daniel.1@example.com` | `demo-password-123` | 18 |
+| `meera.2@example.com` | `demo-password-123` | 18 |
+
+Merchants, amounts and dates are shaped to look like a real card statement: weighted merchant
+mix, amounts with pence, six months of activity, a small share of pending and reversed rows.
 
 ## Tests
 
 ```bash
-pip install pytest ruff
-pytest
+PYTHONPATH=backend:. pytest
 ruff check backend && ruff format --check backend
+cd frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
+
+Every security claim in `docs/security.md` names the test that would fail if it regressed, and
+a test asserts that every document referenced in the code exists.
 
 ## Layout
 
 ```
-backend/app/{api,core,models,repositories,schemas,services,middleware}
-backend/alembic/versions
+backend/app/{api,core,models,schemas,services,database}
+backend/alembic/versions     0001 roles, 0002 auth, 0003 customers, 0004 cases
+backend/scripts              seed_demo.py
 backend/tests
-frontend/{app,lib}
-docs/{architecture,database-design}.md
+frontend/app                 routes
+frontend/components          app shell and UI primitives
+frontend/lib                 api client, formatters, session helpers
+docs                         architecture, database design, security
 ```
 
 ## Documentation
 
-- `docs/architecture.md` — layers, request path, and the decisions behind them
-- `docs/database-design.md` — 15 tables, relationships, indexes, and why two were added
+- `docs/architecture.md` — layers, request path, decisions; each section marked built or planned
+- `docs/database-design.md` — the 15 tables, 9 of them built
+- `docs/security.md` — every security decision, its test, and the gaps
 
 ## Limitations
 
-Phase 1 of 9. Authentication, cases, and every portal are not built yet. The table above is
-the contract; this section shrinks each phase.
+- Nothing is deployed. No Vercel, no Render, no production configuration
+- No rate limiting or account lockout yet — a password can be guessed without limit
+- No frontend test runner; components are covered by type checking and API-level checks
+- Nothing has been exercised at mobile width
+- The agent, supervisor and admin portals do not exist yet

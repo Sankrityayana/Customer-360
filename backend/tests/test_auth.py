@@ -281,16 +281,22 @@ def test_a_customer_cannot_reach_an_agent_route(client):
 
 def test_a_reset_token_works_once(client):
     register(client)
-    requested = client.post("/api/v1/auth/password-reset/request", json={"email": "a@example.com"})
+    requested = client.post(
+        "/api/v1/auth/password-reset/request",
+        json={"email": "a@example.com"},
+        headers=csrf(client),
+    )
     token = requested.json()["data"]["reset_token"]
 
     first = client.post(
         "/api/v1/auth/password-reset/confirm",
         json={"token": token, "password": "a-brand-new-password"},
+        headers=csrf(client),
     )
     second = client.post(
         "/api/v1/auth/password-reset/confirm",
         json={"token": token, "password": "another-new-password"},
+        headers=csrf(client),
     )
 
     assert first.status_code == 200
@@ -299,7 +305,9 @@ def test_a_reset_token_works_once(client):
 
 def test_a_reset_request_for_an_unknown_email_leaks_nothing(client):
     response = client.post(
-        "/api/v1/auth/password-reset/request", json={"email": "nobody@example.com"}
+        "/api/v1/auth/password-reset/request",
+        json={"email": "nobody@example.com"},
+        headers=csrf(client),
     )
 
     assert response.status_code == 200
@@ -310,12 +318,17 @@ def test_a_password_change_revokes_existing_sessions(client, session):
     register(client)
     login(client)
     refresh_token = client.cookies.get("refresh_token")
-    requested = client.post("/api/v1/auth/password-reset/request", json={"email": "a@example.com"})
+    requested = client.post(
+        "/api/v1/auth/password-reset/request",
+        json={"email": "a@example.com"},
+        headers=csrf(client),
+    )
     token = requested.json()["data"]["reset_token"]
 
     client.post(
         "/api/v1/auth/password-reset/confirm",
         json={"token": token, "password": "a-brand-new-password"},
+        headers=csrf(client),
     )
 
     assert replay_with(client, refresh_token).status_code == 401
@@ -359,12 +372,15 @@ def test_a_reset_actually_changes_the_password(client):
     # has to stop working.
     register(client)
     token = client.post(
-        "/api/v1/auth/password-reset/request", json={"email": "a@example.com"}
+        "/api/v1/auth/password-reset/request",
+        json={"email": "a@example.com"},
+        headers=csrf(client),
     ).json()["data"]["reset_token"]
 
     client.post(
         "/api/v1/auth/password-reset/confirm",
         json={"token": token, "password": "the-new-password-123"},
+        headers=csrf(client),
     )
 
     assert login(client, password=PASSWORD).status_code == 401

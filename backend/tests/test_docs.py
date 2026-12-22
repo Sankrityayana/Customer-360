@@ -25,10 +25,12 @@ def test_the_architecture_doc_states_the_service_layer_rule():
 
 
 def test_the_readme_admits_the_current_phase():
+    import re
+
     readme = read("README.md")
 
-    assert "phase 1 of 9" in readme
-    assert "not built yet" in readme.lower() or "not built" in readme.lower()
+    assert re.search(r"phase \d of 9", readme), "the README must state which phase this is"
+    assert "not built" in readme.lower() or "exist yet" in readme.lower()
 
 
 def test_the_readme_lists_every_limit():
@@ -153,3 +155,53 @@ def test_every_ui_primitive_is_actually_used():
 def test_the_password_reset_page_exists():
     # The backend endpoints existed for phases; without a page the flow is unreachable.
     assert (ROOT / "frontend/app/reset-password/page.tsx").exists()
+
+
+def test_every_document_referenced_in_the_code_exists():
+    # A comment pointing at a document that was never written is worse than no comment: it
+    # reads as though the explanation exists somewhere.
+    import re
+
+    referenced = set()
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or ".git" in path.parts or "node_modules" in path.parts:
+            continue
+        if path.suffix not in {".py", ".ts", ".tsx", ".md", ".yml", ".yaml", ".toml"}:
+            continue
+        text = path.read_text(errors="ignore")
+        referenced.update(re.findall(r"docs/[a-z-]+\.md", text))
+
+    missing = sorted(ref for ref in referenced if not (ROOT / ref).exists())
+
+    assert not missing, f"referenced but missing: {missing}"
+
+
+def test_the_readme_links_the_security_document():
+    readme = (ROOT / "README.md").read_text()
+
+    assert "docs/security.md" in readme
+
+
+def test_the_readme_does_not_hard_code_a_test_count():
+    # A number in prose goes stale the next time a test is added, and then the README is
+    # subtly wrong in a way nobody notices.
+    import re
+
+    readme = (ROOT / "README.md").read_text()
+
+    assert not re.search(r"\b\d{2,4} tests\b", readme), "name the guarantee, not a count"
+
+
+def test_every_write_route_requires_csrf():
+    # The security document claims CSRF covers every non-GET request. Two reset endpoints did
+    # not, and nothing noticed until the document was checked against the code.
+    import re
+
+    missing = []
+    for source in (ROOT / "backend/app/api").glob("*.py"):
+        text = source.read_text()
+        for match in re.finditer(r"@router\.(post|patch)\(([^\n]*)\)", text):
+            if "csrf_protect" not in match.group(2):
+                missing.append(f"{source.name}: {match.group(1)} {match.group(2)}")
+
+    assert not missing, f"write routes without CSRF: {missing}"

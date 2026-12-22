@@ -2,6 +2,9 @@
 
 A modular monolith. One deployable backend, one deployable frontend, one database.
 
+**Built so far: phases 1 to 5.** The customer portal exists end to end. The agent, supervisor
+and admin portals are designed here but not built; each section below says which it is.
+
 ## Why a monolith
 
 The spec fixes this and gives the reasons: easier to debug, easier to test, less deployment

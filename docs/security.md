@@ -1,0 +1,83 @@
+# Security
+
+What this application does about the obvious attacks, what it deliberately does not do, and
+where the gaps are. Written so a reviewer can check each claim against a test.
+
+Every statement below names the test that would fail if the behaviour regressed.
+
+## Authentication
+
+| Decision | Why | Test |
+|---|---|---|
+| Argon2id password hashing | memory-hard, so a stolen hash is expensive to attack | `test_the_password_is_never_stored_in_plaintext` |
+| Access token in an httpOnly cookie | JavaScript cannot read it, so an XSS bug cannot exfiltrate it | `test_the_access_cookie_is_httponly` |
+| Refresh token in a cookie scoped to `/api/v1/auth` | it is sent to the two endpoints that need it and nowhere else | `test_the_refresh_cookie_is_httponly_and_scoped` |
+| `SameSite=Lax`, `Secure` outside development | blocks cross-site writes while allowing normal navigation | code review of `_set_session` |
+| Refresh rotation | a stolen refresh token is usable once; the replay fails | `test_refresh_rotates_and_the_old_token_dies` |
+| Logout revokes server-side | clearing a cookie is not a logout | `test_logout_revokes_the_refresh_token` |
+| Password change revokes every session | a reset must not leave the attacker's session alive | `test_a_password_change_revokes_existing_sessions` |
+| Identical message for unknown email and wrong password | telling them apart enumerates valid accounts | `test_wrong_credentials_say_the_same_thing_as_an_unknown_email` |
+| Unknown email on reset request returns the same 200 | otherwise the endpoint is an account-existence oracle | `test_a_reset_request_for_an_unknown_email_leaks_nothing` |
+
+Refresh and reset tokens are random 48-byte values, stored as SHA-256 digests. Only the digest
+is in the database, so a database leak does not yield usable sessions.
+
+## CSRF
+
+Cookies travel automatically, so any page on another origin can cause a request. The defence is
+a double-submit token: a readable `csrf_token` cookie plus a matching `X-CSRF-Token` header,
+compared with `secrets.compare_digest` on every non-GET request.
+
+| Claim | Test |
+|---|---|
+| a write without the header is refused | `test_a_write_without_the_csrf_header_is_refused` |
+| a header that does not match the cookie is refused | `test_a_csrf_header_that_does_not_match_the_cookie_is_refused` |
+| a first-time visitor can obtain a token before their first write | `test_a_first_time_visitor_can_obtain_a_csrf_token` |
+| the token rotates on every session response | `test_login_sets_three_cookies` |
+
+The token rotates on login and refresh, so a client must re-read the cookie after signing in.
+The frontend does this at request time (`ensureCsrf` in `lib/session.ts`).
+
+## Authorisation
+
+| Rule | Test |
+|---|---|
+| a customer id comes from the session, never from the request | `test_a_customer_sees_only_their_own_transactions` |
+| another customer's row is a 404, not a 403 | `test_another_customers_transaction_is_a_404` |
+| a dispute cannot target another customer's transaction | `test_a_dispute_against_another_customers_transaction_is_a_404` |
+| role gates exist and refuse the wrong role | `test_a_customer_cannot_reach_an_agent_route` |
+
+A 404 rather than a 403 is deliberate: confirming that someone else's row exists is itself a
+disclosure.
+
+## Input handling
+
+| Rule | Test |
+|---|---|
+| a profile update cannot change email, role or active state | `test_a_profile_update_cannot_change_identity_fields` |
+| an invalid status, date range or page size is refused | `test_an_unknown_status_is_refused`, `test_an_inverted_date_range_is_refused`, `test_the_limit_is_capped` |
+| a case transition outside the state machine is refused | `test_an_invalid_transition_is_refused` |
+| a closed case cannot be modified | `test_a_closed_case_cannot_change` |
+| a replayed idempotency key returns the original response | `test_an_idempotency_key_returns_the_original_case` |
+| the same key with a different body is a conflict | `test_the_same_key_with_a_different_body_is_a_conflict` |
+
+## Not implemented — stated plainly
+
+| Gap | Consequence | Where it is planned |
+|---|---|---|
+| **No rate limiting or account lockout** | a password can be guessed without limit; the reset endpoint can be spammed | phase 8 |
+| **No email delivery** | reset tokens are returned in the response outside production and must be copied by hand | phase 8 |
+| **No audit log of admin actions** | who changed a role is not recorded | phase 8 |
+| **No attachment scanning** | file uploads do not exist yet; when they do, type and size limits are needed | phase 7 |
+| **No CSP or security headers** | the app relies on React's escaping for XSS defence | phase 8 |
+| **Secrets are development values** | the tokens in `.env` were generated for a demo database and must be rotated before any public deploy | before deploy |
+
+## Secrets
+
+No secret is committed. `.env` is ignored, `.env.example` holds placeholders, and a test
+asserts that no file in the repository matches the shape of a key:
+
+- `test_no_secret_is_committed` scans every tracked file for the key shapes this project uses.
+
+The `API_TOKEN` and `JWT_SECRET` currently in use were generated for a development database and
+appear in the author's chat history. Rotate them before deploying anywhere public.

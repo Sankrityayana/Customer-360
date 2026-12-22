@@ -3,6 +3,17 @@
 PostgreSQL, UUID primary keys throughout. 15 tables: the 13 the specification lists, plus two
 without which a stated requirement has nowhere to store its state.
 
+**Built so far: 9 of 15.** Migrations `0001` to `0004`. The table list below marks each one, so
+a reader can tell what exists from what is designed.
+
+| Migration | Tables |
+|---|---|
+| `0001_roles` | roles |
+| `0002_auth_tables` | users, refresh_tokens, password_reset_tokens |
+| `0003_customers_transactions` | customers, transactions |
+| `0004_cases` | cases, case_history, idempotency_records |
+| not yet | case_messages, case_attachments, notifications, audit_logs, and two reporting tables |
+
 ## Why 15 and not 13
 
 | Table | Why it exists |

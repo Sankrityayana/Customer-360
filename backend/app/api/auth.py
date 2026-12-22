@@ -121,7 +121,7 @@ def logout(request: Request, response: Response, session: Session = Depends(get_
     return success(None, "Signed out")
 
 
-@router.post("/password-reset/request")
+@router.post("/password-reset/request", dependencies=[Depends(csrf_protect)])
 def reset_request(payload: ResetRequestIn, session: Session = Depends(get_session)):
     settings = get_settings()
     token = service.request_reset(session, payload.email)
@@ -133,7 +133,7 @@ def reset_request(payload: ResetRequestIn, session: Session = Depends(get_sessio
     return success(body, "If that address exists, a reset link has been sent")
 
 
-@router.post("/password-reset/confirm")
+@router.post("/password-reset/confirm", dependencies=[Depends(csrf_protect)])
 def reset_confirm(payload: ResetConfirmIn, session: Session = Depends(get_session)):
     service.confirm_reset(session, payload.token, payload.password)
     return success(None, "Password updated")
