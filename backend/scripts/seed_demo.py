@@ -10,12 +10,7 @@ import random
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import app.models.customer  # noqa: F401
-import app.models.refresh  # noqa: F401
-import app.models.reset  # noqa: F401
-import app.models.role  # noqa: F401
-import app.models.transaction  # noqa: F401
-import app.models.user  # noqa: F401
+import app.models  # noqa: F401 - every model, so --reset rebuilds the whole schema
 from app.core.security import hash_password
 from app.database.base import Base
 from app.database.session import make_engine
