@@ -205,3 +205,41 @@ def test_every_write_route_requires_csrf():
                 missing.append(f"{source.name}: {match.group(1)} {match.group(2)}")
 
     assert not missing, f"write routes without CSRF: {missing}"
+
+
+def test_no_setting_is_defined_but_unused():
+    # A required setting nobody reads forces every deployment to supply a value for nothing.
+    import re
+
+    settings_source = (ROOT / "backend/app/core/settings.py").read_text()
+    fields = re.findall(r"^    ([a-z_]+): ", settings_source, flags=re.M)
+    app_code = "\n".join(path.read_text() for path in (ROOT / "backend/app").rglob("*.py"))
+
+    unused = [name for name in fields if f".{name}" not in app_code and name != "model_config"]
+
+    assert not unused, f"settings nothing reads: {unused}"
+
+
+def test_every_layer_the_architecture_doc_lists_exists():
+    # The diagram once named repositories/ and middleware/, both empty. This reads the diagram
+    # itself, so a layer added to the prose must exist as code or be marked planned.
+    import re
+
+    diagram = (ROOT / "docs/architecture.md").read_text().split("```")[1]
+    listed = set(re.findall(r"^\s+\+-- ([a-z_]+)/", diagram, flags=re.M))
+
+    assert listed, "no layers found in the architecture diagram"
+    for name in sorted(listed):
+        assert (ROOT / f"backend/app/{name}").is_dir(), (
+            f"architecture.md lists {name}/ but it does not exist"
+        )
+
+
+def test_the_root_env_example_holds_only_backend_values():
+    # Next.js reads .env from frontend/, so a frontend variable in the root example is silently
+    # ignored and sends people looking in the wrong place.
+    root_example = (ROOT / ".env.example").read_text()
+
+    assert "API_ORIGIN" not in root_example
+    assert (ROOT / "frontend/.env.example").exists()
+    assert "API_ORIGIN" in (ROOT / "frontend/.env.example").read_text()

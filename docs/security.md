@@ -79,5 +79,5 @@ asserts that no file in the repository matches the shape of a key:
 
 - `test_no_secret_is_committed` scans every tracked file for the key shapes this project uses.
 
-The `API_TOKEN` and `JWT_SECRET` currently in use were generated for a development database and
-appear in the author's chat history. Rotate them before deploying anywhere public.
+The `JWT_SECRET` currently in use was generated for a development database and appears in
+the author's chat history. Rotate them before deploying anywhere public.

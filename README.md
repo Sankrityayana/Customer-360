@@ -58,13 +58,12 @@ pip install -r backend/requirements-dev.txt
 cp .env.example .env
 ```
 
-Fill four values in `.env`:
+Fill three values in `.env`:
 
 | Variable | How to get it |
 |---|---|
 | `DATABASE_URL` | Supabase, pooler port 6543, prefixed `postgresql+psycopg://` |
 | `DATABASE_URL_DIRECT` | the same, port 5432 — migrations use this one |
-| `API_TOKEN` | `openssl rand -hex 24` |
 | `JWT_SECRET` | `openssl rand -hex 32` |
 
 Then, from the repository root:
@@ -77,6 +76,10 @@ PYTHONPATH=backend python -m uvicorn app.main:app_factory --factory --port 8000
 ```bash
 cd frontend && npm install && API_ORIGIN=http://localhost:8000 npm run dev
 ```
+
+`API_ORIGIN` belongs to the frontend, so it goes inline as above or in `frontend/.env.local`
+(copy `frontend/.env.example`). Next.js reads `.env` from `frontend/`, not from the repository
+root, so putting it in the root `.env` has no effect.
 
 Open `http://localhost:3000`. The frontend proxies `/api/*` to the backend, so cookies stay
 first-party and no CORS or third-party-cookie rules apply.

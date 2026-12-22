@@ -24,7 +24,8 @@ FastAPI  (Render)
   |
   +-- api/          HTTP translation: parse, authorise, call a service, return the envelope
   +-- services/     business rules: transitions, ownership, visibility, idempotency
-  +-- repositories/ database queries
+  +-- (queries live in services/ for now; a repositories/ layer arrives when the
+      agent portal adds enough query surface to justify it)
   +-- models/       SQLAlchemy tables
   v
 PostgreSQL (Supabase)

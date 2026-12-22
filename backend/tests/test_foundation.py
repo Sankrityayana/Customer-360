@@ -10,7 +10,6 @@ from pydantic import ValidationError
 def settings(**overrides):
     values = {
         "database_url": "postgresql+psycopg://user:pass@host:5432/db",
-        "api_token": "a" * 20,
         "jwt_secret": "b" * 40,
         "cors_origins": ["http://localhost:3000"],
     }
@@ -38,17 +37,12 @@ def test_health_needs_no_settings(monkeypatch):
 
 
 def test_a_missing_secret_refuses_to_start(monkeypatch):
-    for name in ("DATABASE_URL", "API_TOKEN", "JWT_SECRET", "CORS_ORIGINS"):
+    for name in ("DATABASE_URL", "JWT_SECRET", "CORS_ORIGINS"):
         monkeypatch.delenv(name, raising=False)
     get_settings.cache_clear()
 
     with pytest.raises(ValidationError):
         get_settings()
-
-
-def test_a_short_token_is_rejected():
-    with pytest.raises(ValidationError):
-        settings(api_token="short")
 
 
 def test_a_short_jwt_secret_is_rejected():

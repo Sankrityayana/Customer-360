@@ -11,7 +11,6 @@ class Settings(BaseSettings):
 
     database_url: str = Field(min_length=1)
     database_url_direct: str | None = None
-    api_token: str = Field(min_length=16)
     jwt_secret: str = Field(min_length=32)
     cors_origins: list[str] = Field(min_length=1)
     app_env: str = "development"

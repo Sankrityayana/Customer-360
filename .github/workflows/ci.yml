@@ -22,7 +22,6 @@ jobs:
         env:
           APP_ENV: production
           DATABASE_URL: postgresql+psycopg://user:pass@localhost:5432/db
-          API_TOKEN: aaaaaaaaaaaaaaaaaaaa
           JWT_SECRET: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
           CORS_ORIGINS: '["http://localhost:3000"]'
           PYTHONPATH: backend
