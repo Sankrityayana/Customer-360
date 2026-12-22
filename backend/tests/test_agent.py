@@ -9,6 +9,7 @@ from app.database.deps import get_session
 from app.database.session import make_engine
 from app.main import create_app
 from app.models.case import Case
+from app.models.case_message import CaseMessage
 from app.models.customer import Customer
 from app.models.role import Role
 from app.models.user import User
@@ -381,3 +382,35 @@ def test_the_shell_shows_staff_only_the_agent_link():
     # The staff branch must not fall through to the customer links.
     assert '? [{ href: "/agent", label: "Agent queue" }]' in shell
     assert "CUSTOMER_LINKS]" not in shell
+
+
+def test_the_seed_gives_every_screen_something_to_show(session):
+    # A demo on an empty database opens with two empty panels, which is the worst first
+    # impression the agent portal can make.
+    from scripts.seed_demo import build
+
+    build(session, seed=9, customers=3, per_customer=4)
+
+    cases = session.query(Case).all()
+    statuses = {case.status for case in cases}
+    unclaimed = [
+        case for case in cases if case.status == "SUBMITTED" and not case.assigned_agent_id
+    ]
+
+    assert {"SUBMITTED", "ASSIGNED", "UNDER_REVIEW", "RESOLVED"} <= statuses
+    assert len(unclaimed) == 1, "the queue needs exactly one case to claim"
+    assert session.query(CaseMessage).count() >= 1, "the notes panel needs content"
+
+
+def test_the_seed_can_run_twice_without_crashing_or_duplicating(session):
+    # The second run used to die on the unique customer email, which meant the "cases already
+    # present" path could never be reached from the command line.
+    from scripts.seed_demo import build
+
+    build(session, seed=4, customers=2, per_customer=3)
+    first = (session.query(User).count(), session.query(Case).count())
+
+    build(session, seed=4, customers=2, per_customer=3)
+    second = (session.query(User).count(), session.query(Case).count())
+
+    assert first == second, "a second seed run changed the row counts"

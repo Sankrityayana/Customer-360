@@ -20,6 +20,9 @@ from app.core.security import hash_password
 from app.core.settings import get_settings
 from app.database.base import Base
 from app.database.session import make_engine
+from app.models.case import Case
+from app.models.case_history import CaseHistory
+from app.models.case_message import CaseMessage
 from app.models.customer import Customer
 from app.models.role import Role
 from app.models.transaction import Transaction
@@ -94,6 +97,15 @@ def build(session: Session, seed: int = 7, customers: int = 3, per_customer: int
     for index in range(customers):
         name, phone = PEOPLE[index % len(PEOPLE)]
         email = f"{name.split()[0].lower()}.{index}@example.com"
+        # Skipping an existing account makes a re-run safe: without this the second run dies
+        # on the unique email before it reaches the cases.
+        if session.query(User).filter_by(email=email).first() is not None:
+            existing_profile = (
+                session.query(Customer).join(User).filter(User.email == email).first()
+            )
+            if existing_profile is not None:
+                created.append(existing_profile)
+                continue
         user = User(
             email=email,
             password_hash=hash_password("demo-password-123"),
@@ -126,7 +138,92 @@ def build(session: Session, seed: int = 7, customers: int = 3, per_customer: int
         created.append(profile)
 
     session.commit()
+    build_cases(session, created)
     return created
+
+
+# One case per status, so every screen in the demo has something real to show.
+DESCRIPTIONS = [
+    "I do not recognise this charge at all. I have not used this merchant before.",
+    "This looks like it was charged twice. I only made one purchase and the second is not mine.",
+    "The amount taken is higher than the price I agreed to at the till by several pounds.",
+    "The service was paid for in advance and never delivered. I would like a refund raised.",
+]
+
+CASE_PLAN = [
+    ("SUBMITTED", "UNRECOGNISED_TRANSACTION", "HIGH", True, 0),
+    ("ASSIGNED", "DUPLICATE_TRANSACTION", "NORMAL", True, 1),
+    ("UNDER_REVIEW", "INCORRECT_AMOUNT", "NORMAL", True, 2),
+    ("RESOLVED", "SERVICE_NOT_RECEIVED", "LOW", True, 3),
+]
+
+
+def build_cases(session: Session, profiles: list[Customer]) -> None:
+    if not profiles:
+        return
+    year = datetime.now(UTC).year
+    agent = session.query(User).filter_by(email="agent@example.com").first()
+    existing = session.query(Case).count()
+    if existing:
+        return
+
+    for offset, (status, category, priority, needs_transaction, profile_index) in enumerate(
+        CASE_PLAN
+    ):
+        profile = profiles[profile_index % len(profiles)]
+        transaction = (
+            session.query(Transaction)
+            .filter_by(customer_id=profile.id)
+            .order_by(Transaction.transaction_date.desc())
+            .first()
+            if needs_transaction
+            else None
+        )
+        case = Case(
+            case_reference=f"CASE-{year}-{offset + 1:05d}",
+            customer_id=profile.id,
+            transaction_id=transaction.id if transaction else None,
+            assigned_agent_id=agent.id if status != "SUBMITTED" and agent else None,
+            case_type="DISPUTE",
+            category=category,
+            description=DESCRIPTIONS[offset % len(DESCRIPTIONS)],
+            status=status,
+            priority=priority,
+        )
+        session.add(case)
+        session.flush()
+
+        # A status with no history row is a status nobody can explain later.
+        session.add(
+            CaseHistory(
+                case_id=case.id,
+                actor_id=agent.id if agent and status != "SUBMITTED" else None,
+                old_status=None,
+                new_status="SUBMITTED",
+                action="CREATED",
+            )
+        )
+        if status != "SUBMITTED":
+            session.add(
+                CaseHistory(
+                    case_id=case.id,
+                    actor_id=agent.id if agent else None,
+                    old_status="SUBMITTED",
+                    new_status=status,
+                    action=f"STATUS_{status}",
+                )
+            )
+        if status in {"UNDER_REVIEW", "RESOLVED"}:
+            session.add(
+                CaseMessage(
+                    case_id=case.id,
+                    author_id=agent.id if agent else None,
+                    body="Reviewed the merchant record; waiting on the customer's evidence.",
+                    is_internal=True,
+                    kind="NOTE",
+                )
+            )
+    session.commit()
 
 
 def main() -> None:
@@ -159,11 +256,28 @@ def main() -> None:
                 session.add(Role(name=name, description=description))
             session.commit()
 
+        before = session.query(Case).count()
         profiles = build(session, args.seed, args.customers, args.per_customer)
         print(f"seeded {len(profiles)} customers")
         for profile in profiles:
             count = session.query(Transaction).filter_by(customer_id=profile.id).count()
             print(f"  {profile.full_name}: {count} transactions")
+
+        staff = (
+            session.query(User)
+            .filter(
+                User.role_id.in_(
+                    session.query(Role.id).filter(Role.name.in_(["AGENT", "SUPERVISOR"]))
+                )
+            )
+            .count()
+        )
+        cases = session.query(Case).count()
+        print(f"staff accounts: {staff}")
+        if cases == before:
+            print(f"cases: {cases} already present, none added")
+        else:
+            print(f"cases: {cases} ({cases - before} new)")
 
 
 if __name__ == "__main__":

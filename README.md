@@ -113,6 +113,10 @@ Staff accounts, for the agent portal:
 Merchants, amounts and dates are shaped to look like a real card statement: weighted merchant
 mix, amounts with pence, six months of activity, a small share of pending and reversed rows.
 
+The seed also creates four cases — one `SUBMITTED` and unclaimed, one `ASSIGNED`, one
+`UNDER_REVIEW`, one `RESOLVED` — each with history rows and a note. Without them the agent
+queue opens empty.
+
 ## Tests
 
 ```bash
