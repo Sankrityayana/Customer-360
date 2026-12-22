@@ -1,4 +1,11 @@
+import sys
 from logging.config import fileConfig
+from pathlib import Path
+
+# Put the backend on the path here rather than through PYTHONPATH: a PYTHONPATH that includes
+# backend/ also makes this directory importable as a package named "alembic", which shadows the
+# real one and breaks `python -m alembic`.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app.models  # noqa: F401 - every model must be in the metadata
 from alembic import context

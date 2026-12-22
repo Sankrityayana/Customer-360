@@ -7,8 +7,13 @@ statement rather than uniform noise.
 
 import argparse
 import random
+import sys
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
+
+# Same reason as alembic/env.py: no PYTHONPATH needed, so nothing shadows an installed package.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app.models  # noqa: F401 - every model, so --reset rebuilds the whole schema
 from app.core.security import hash_password

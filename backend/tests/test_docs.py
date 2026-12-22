@@ -314,3 +314,12 @@ def test_every_agent_route_checks_the_role():
             ungated.append(signature.strip().split("\n")[0][:40])
 
     assert not ungated, f"agent routes without a role check: {ungated}"
+
+
+def test_the_migration_and_seed_commands_do_not_need_pythonpath():
+    # PYTHONPATH=backend puts the migrations directory on the import path, where it shadows the
+    # installed alembic package and breaks `python -m alembic`.
+    readme = (ROOT / "README.md").read_text()
+
+    assert "PYTHONPATH=backend python -m alembic" not in readme
+    assert "PYTHONPATH=backend python backend/scripts" not in readme

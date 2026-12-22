@@ -69,7 +69,7 @@ Fill three values in `.env`:
 Then, from the repository root:
 
 ```bash
-PYTHONPATH=backend python -m alembic -c backend/alembic.ini upgrade head
+python -m alembic -c backend/alembic.ini upgrade head
 PYTHONPATH=backend python -m uvicorn app.main:app_factory --factory --port 8000
 ```
 
@@ -90,7 +90,7 @@ JSON, and the app then refuses to start. The app reads `.env` itself.
 ## Demo data
 
 ```bash
-PYTHONPATH=backend python backend/scripts/seed_demo.py --url "$DATABASE_URL" --reset
+python backend/scripts/seed_demo.py --url "$DATABASE_URL" --reset
 ```
 
 `--reset` drops and recreates the tables, so it erases existing rows. The same seed always
