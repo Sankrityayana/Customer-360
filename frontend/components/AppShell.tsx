@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { onSessionExpired } from "@/lib/api";
 import { currentSession, ensureCsrf, type Session } from "@/lib/session";
 
 const CUSTOMER_LINKS = [
@@ -30,6 +31,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    // When the session cannot be refreshed, send the user to sign in rather than leave them
+    // looking at panels that will never fill.
+    onSessionExpired(() => router.push("/login"));
+    return () => onSessionExpired(null);
+  }, [router]);
 
   useEffect(() => {
     currentSession()

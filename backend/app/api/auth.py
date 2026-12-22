@@ -25,6 +25,8 @@ def _set_session(response: Response, tokens: dict, csrf: str) -> None:
     secure = settings.app_env != "test"
     # SameSite=Lax plus the /api rewrite keeps the cookie first-party; httpOnly keeps it out of
     # reach of any script.
+    # max_age, not a bare session cookie: without it every cookie dies when the browser closes
+    # and the 14-day refresh token never gets a chance to be used.
     response.set_cookie(
         ACCESS_COOKIE,
         tokens["access_token"],
@@ -32,6 +34,7 @@ def _set_session(response: Response, tokens: dict, csrf: str) -> None:
         samesite="lax",
         secure=secure,
         path="/",
+        max_age=settings.access_token_minutes * 60,
     )
     response.set_cookie(
         REFRESH_COOKIE,
@@ -40,8 +43,17 @@ def _set_session(response: Response, tokens: dict, csrf: str) -> None:
         samesite="lax",
         secure=secure,
         path="/api/v1/auth",
+        max_age=settings.refresh_token_days * 24 * 60 * 60,
     )
-    response.set_cookie(CSRF_COOKIE, csrf, httponly=False, samesite="lax", secure=secure, path="/")
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf,
+        httponly=False,
+        samesite="lax",
+        secure=secure,
+        path="/",
+        max_age=settings.refresh_token_days * 24 * 60 * 60,
+    )
 
 
 def _user_out(user: User) -> dict:
@@ -66,6 +78,7 @@ def issue_csrf(response: Response):
         samesite="lax",
         secure=settings.app_env != "test",
         path="/",
+        max_age=settings.refresh_token_days * 24 * 60 * 60,
     )
     return success({"csrf_token": csrf})
 

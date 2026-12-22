@@ -395,3 +395,17 @@ def test_no_page_renders_a_raw_enum_value():
                 offenders.append(f"{path.name}: {field}")
 
     assert not offenders, f"raw enum values rendered: {offenders}"
+
+
+def test_an_unrecoverable_session_sends_the_user_to_sign_in():
+    # Refresh covers the 15-minute case. When the refresh token is gone too — 14 days, a logout
+    # elsewhere, a password reset — the page must say so, not sit on empty panels.
+    from pathlib import Path
+
+    frontend = Path(__file__).resolve().parents[2] / "frontend"
+    api = (frontend / "lib/api.ts").read_text()
+    shell = (frontend / "components/AppShell.tsx").read_text()
+
+    assert "onSessionExpired" in api, "the client must signal an unrecoverable session"
+    assert "sessionExpired?.()" in api
+    assert 'onSessionExpired(() => router.push("/login"))' in shell

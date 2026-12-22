@@ -407,3 +407,14 @@ def test_registering_with_the_token_from_csrf_succeeds(client):
     )
 
     assert response.status_code == 201, response.text
+
+
+def test_the_session_cookies_outlive_the_browser_session(client):
+    # Without Max-Age every cookie is a session cookie: close the browser and the 14-day
+    # refresh token is discarded with it.
+    register(client)
+    response = login(client)
+
+    for name in ("access_token", "refresh_token", "csrf_token"):
+        line = _cookie_line(response, name)
+        assert "Max-Age=" in line, f"{name} has no Max-Age and dies with the browser"
