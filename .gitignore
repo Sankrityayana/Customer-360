@@ -10,3 +10,6 @@ node_modules/
 out/
 coverage.xml
 .DS_Store
+
+# Local-only working notes, never committed.
+AGENTS.md
