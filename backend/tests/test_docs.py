@@ -354,3 +354,23 @@ def test_the_env_file_and_scripts_do_not_depend_on_the_working_directory():
 
     ini = (ROOT / "backend/alembic.ini").read_text()
     assert "script_location = %(here)s/alembic" in ini
+
+
+def test_the_readme_start_command_finds_the_app_without_pythonpath():
+    # `python -m uvicorn app.main:...` needs app importable; PYTHONPATH=backend used to supply
+    # that, and it also put the migrations directory on the path.
+    readme = (ROOT / "README.md").read_text()
+
+    assert "--app-dir backend" in readme
+    assert "PYTHONPATH=backend python -m uvicorn" not in readme
+
+
+def test_empty_states_do_not_assert_things_that_may_be_untrue():
+    # "Every submitted case has been claimed" describes a state that requires cases to exist;
+    # on a fresh database the queue is empty because none were raised.
+    from pathlib import Path
+
+    agent_page = (Path(__file__).resolve().parents[2] / "frontend/app/agent/page.tsx").read_text()
+
+    assert "Every submitted case has been claimed" not in agent_page
+    assert "Cases appear here as soon as" in agent_page

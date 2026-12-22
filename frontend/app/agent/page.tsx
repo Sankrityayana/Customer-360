@@ -62,7 +62,10 @@ export default function AgentQueuePage() {
         </div>
         {!queue && !error ? <SkeletonRows rows={3} /> : null}
         {queue && queue.items.length === 0 ? (
-          <EmptyState title="Nothing waiting" hint="Every submitted case has been claimed." />
+          <EmptyState
+            title="Nothing waiting"
+            hint="Cases appear here as soon as a customer raises a dispute."
+          />
         ) : null}
         {queue && queue.items.length > 0 ? (
           <ul className="divide-y divide-slate-100">
@@ -95,7 +98,10 @@ export default function AgentQueuePage() {
         </div>
         {!mine && !error ? <SkeletonRows rows={3} /> : null}
         {mine && mine.items.length === 0 ? (
-          <EmptyState title="No cases assigned" hint="Claim one from the queue to start working." />
+          <EmptyState
+            title="No cases assigned"
+            hint="Claim one from the queue and it will appear here."
+          />
         ) : null}
         {mine && mine.items.length > 0 ? (
           <ul className="divide-y divide-slate-100">

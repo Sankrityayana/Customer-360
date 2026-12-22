@@ -70,7 +70,7 @@ Then, from the repository root:
 
 ```bash
 python -m alembic -c backend/alembic.ini upgrade head
-PYTHONPATH=backend python -m uvicorn app.main:app_factory --factory --port 8000
+python -m uvicorn app.main:app_factory --factory --app-dir backend --port 8000
 ```
 
 ```bash
