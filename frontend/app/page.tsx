@@ -17,12 +17,14 @@ export default function Home() {
   const [transactions, setTransactions] = useState<TransactionPage | null>(null);
   const [casePage, setCasePage] = useState<CasePage | null>(null);
   const [loadError, setLoadError] = useState("");
+  const isStaff = session ? ["AGENT", "SUPERVISOR", "ADMIN"].includes(session.role) : false;
 
   useEffect(() => {
     currentSession()
       .then((active) => {
         setSession(active);
-        if (!active) return;
+        // Staff have no customer profile, so the summary would 404 for them.
+        if (!active || ["AGENT", "SUPERVISOR", "ADMIN"].includes(active.role)) return;
         // One catch for both: a failure must not be dressed up as "you have no cases", which
         // is what rendering an empty list after an error would say.
         Promise.all([getTransactions({ limit: 5 }), listCases(5, 0)])
@@ -69,6 +71,23 @@ export default function Home() {
   // The total comes from the API, not from the five rows on screen: counting a partial page
   // and labelling it "open cases" reports a number that is simply wrong.
   const cases = casePage?.items ?? null;
+
+  if (isStaff) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold text-slate-900">Welcome back</h1>
+        <p className="text-sm text-slate-500">
+          {session.email} · {session.role}
+        </p>
+        <Link
+          href="/agent"
+          className="w-fit rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+        >
+          Open the agent queue
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

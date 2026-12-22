@@ -6,11 +6,13 @@ import { useEffect, useState } from "react";
 
 import { currentSession, ensureCsrf, type Session } from "@/lib/session";
 
-const LINKS = [
+const CUSTOMER_LINKS = [
   { href: "/transactions", label: "Transactions" },
   { href: "/cases", label: "Cases" },
   { href: "/profile", label: "Profile" },
 ];
+
+const STAFF_ROLES = ["AGENT", "SUPERVISOR", "ADMIN"];
 
 function Mark() {
   return (
@@ -57,7 +59,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {session ? (
             <nav aria-label="Main" className="flex flex-wrap gap-x-1 text-sm">
-              {LINKS.map((link) => {
+              {/* Staff have no customer profile, so the customer links would all 404. */}
+              {(STAFF_ROLES.includes(session.role)
+                ? [{ href: "/agent", label: "Agent queue" }]
+                : CUSTOMER_LINKS
+              ).map((link) => {
                 const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
                 return (
                   <Link

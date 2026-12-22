@@ -9,6 +9,7 @@ from app.core.envelope import success
 from app.database.deps import get_session
 from app.models.user import User
 from app.schemas.customer import CustomerUpdate, TransactionPage
+from app.services import cases as case_service
 from app.services import customers as customer_service
 from app.services import transactions as transaction_service
 
@@ -82,6 +83,31 @@ def list_transactions(
         items=[_transaction_out(row) for row in rows], total=total, limit=limit, offset=offset
     )
     return success(page.model_dump())
+
+
+@router.get("/cases/{case_id}/messages")
+def case_messages(
+    case_id: uuid.UUID,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    from app.services import agent as agent_service
+
+    customer_id = customer_service.customer_id_for(session, user)
+    case_service.get_for_customer(session, customer_id, case_id)
+    # The customer view filters internal notes at the query, so none can be returned by accident.
+    rows = agent_service.visible_messages_for_customer(session, case_id)
+    return success(
+        [
+            {
+                "id": str(row.id),
+                "body": row.body,
+                "kind": row.kind,
+                "created_at": row.created_at.isoformat(),
+            }
+            for row in rows
+        ]
+    )
 
 
 @router.get("/transactions/{transaction_id}")

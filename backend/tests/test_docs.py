@@ -296,3 +296,21 @@ def test_no_secret_was_ever_committed():
     assert re.search(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}", history) is None
     for match in re.finditer(r"\b[0-9a-f]{48,}\b", history):
         assert len(set(match.group(0))) <= 2, "a 48+ character hex string is in the history"
+
+
+def test_every_agent_route_checks_the_role():
+    # The router-level dependency is a second layer; a route added without either would be
+    # open to any signed-in customer, and nothing would notice.
+    import re
+
+    source = (ROOT / "backend/app/api/agent.py").read_text()
+    router_gated = "dependencies=[Depends(require_roles(" in source
+
+    blocks = re.split(r"@router\.(?:get|post|patch)\(", source)[1:]
+    ungated = []
+    for block in blocks:
+        signature = block.split("def ", 1)[0]
+        if "AGENT" not in signature and not router_gated:
+            ungated.append(signature.strip().split("\n")[0][:40])
+
+    assert not ungated, f"agent routes without a role check: {ungated}"

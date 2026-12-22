@@ -64,9 +64,24 @@ def _amount_for(merchant: str, rng: random.Random) -> Decimal:
     return Decimal("10.00")
 
 
+STAFF = [
+    ("agent@example.com", "AGENT"),
+    ("supervisor@example.com", "SUPERVISOR"),
+]
+
+
 def build(session: Session, seed: int = 7, customers: int = 3, per_customer: int = 18):
     rng = random.Random(seed)
     customer_role = session.query(Role).filter_by(name="CUSTOMER").one()
+
+    # Without staff accounts the agent portal cannot be demonstrated at all.
+    for email, role_name in STAFF:
+        if session.query(User).filter_by(email=email).first() is None:
+            role = session.query(Role).filter_by(name=role_name).one()
+            session.add(
+                User(email=email, password_hash=hash_password("demo-password-123"), role_id=role.id)
+            )
+    session.commit()
     now = datetime.now(UTC).replace(microsecond=0)
     created = []
 

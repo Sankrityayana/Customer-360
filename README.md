@@ -7,7 +7,7 @@ assigns and approves; every state change is recorded.
 Independent educational project. Not affiliated with any financial institution, and it never
 touches real accounts, cards or payments.
 
-**Status:** phase 5 of 9 — customer portal complete, agent portal next. Nothing is deployed yet.
+**Status:** phase 6 of 9 — customer and agent portals complete. Nothing is deployed yet.
 
 ## What works today
 
@@ -22,14 +22,14 @@ touches real accounts, cards or payments.
 | Seed data | deterministic synthetic customers, merchants, amounts and dates |
 | CI | ruff, migration compile, pytest, `tsc --noEmit`, eslint, `next build`, CSS check |
 
-**9 of 15 tables, 17 endpoints, 10 pages.**
+**10 of 15 tables, 24 endpoints, 12 pages.**
 
 ## What it will do
 
 | Portal | Who | What | State |
 |---|---|---|---|
 | Customer | account holder | profile, transactions, raise and track a case | **built** |
-| Agent | support | queue, claim, transition, resolution notes | phase 6 |
+| Agent | support | queue, claim, transition, internal notes | **built** |
 | Supervisor | team lead | assign, escalate, approve, workload | phase 7 |
 | Admin | operations | users, roles, audit log | phase 8 |
 
@@ -101,6 +101,13 @@ produces the same data.
 | `priya.0@example.com` | `demo-password-123` | 18 |
 | `daniel.1@example.com` | `demo-password-123` | 18 |
 | `meera.2@example.com` | `demo-password-123` | 18 |
+
+Staff accounts, for the agent portal:
+
+| Account | Password | Role |
+|---|---|---|
+| `agent@example.com` | `demo-password-123` | AGENT |
+| `supervisor@example.com` | `demo-password-123` | SUPERVISOR |
 
 Merchants, amounts and dates are shaped to look like a real card statement: weighted merchant
 mix, amounts with pence, six months of activity, a small share of pending and reversed rows.

@@ -6,6 +6,7 @@ table. Importing them individually meant a new model could be silently missing f
 
 from app.models.case import Case
 from app.models.case_history import CaseHistory
+from app.models.case_message import CaseMessage
 from app.models.customer import Customer
 from app.models.idempotency import IdempotencyRecord
 from app.models.refresh import RefreshToken
@@ -17,6 +18,7 @@ from app.models.user import User
 __all__ = [
     "Case",
     "CaseHistory",
+    "CaseMessage",
     "Customer",
     "IdempotencyRecord",
     "PasswordResetToken",
