@@ -52,7 +52,6 @@ jobs:
       - name: tailwind css is generated
         run: |
           # A build succeeds even when Tailwind emits nothing; the page just looks unstyled.
-          largest=$(find .next -name "*.css" -printf "%s
-" | sort -n | tail -1)
+          largest=$(find .next -name "*.css" -exec stat -c %s {} + | sort -n | tail -1)
           echo "largest css chunk: ${largest} bytes"
           test "${largest:-0}" -gt 1000

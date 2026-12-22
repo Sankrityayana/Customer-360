@@ -123,3 +123,13 @@ def test_tailwind_has_a_postcss_plugin():
 
     assert config.exists()
     assert "@tailwindcss/postcss" in config.read_text()
+
+
+def test_the_workflow_is_valid_yaml():
+    # A stray newline inside a run block made GitHub reject the whole workflow in 0 seconds.
+    import yaml
+
+    parsed = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+
+    assert "jobs" in parsed
+    assert parsed["jobs"], "the workflow has no jobs"
