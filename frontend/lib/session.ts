@@ -1,12 +1,17 @@
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 
 export type Session = { id: string; email: string; role: string; is_active: boolean };
 
 export async function currentSession(): Promise<Session | null> {
   try {
     return await api<Session>("/auth/me");
-  } catch {
-    return null;
+  } catch (caught) {
+    // Only an authentication failure means "signed out". A cold start or a 500 is the server
+    // being unreachable, and telling a signed-in user to sign in then would be a lie.
+    if (caught instanceof ApiError && (caught.status === 401 || caught.status === 403)) {
+      return null;
+    }
+    throw caught;
   }
 }
 

@@ -120,9 +120,9 @@ queue opens empty.
 ## Tests
 
 ```bash
-PYTHONPATH=backend:. pytest
+python -m pytest
 ruff check backend && ruff format --check backend
-cd frontend && npx tsc --noEmit && npm run lint && npm run build
+cd frontend && npm test && npx tsc --noEmit && npm run lint && npm run build
 ```
 
 Every security claim in `docs/security.md` names the test that would fail if it regressed, and
@@ -154,6 +154,5 @@ docs                         architecture, database design, security
 
 - Nothing is deployed. No Vercel, no Render, no production configuration
 - No rate limiting or account lockout yet — a password can be guessed without limit
-- No frontend test runner; components are covered by type checking and API-level checks
 - Nothing has been exercised at mobile width
 - The agent, supervisor and admin portals do not exist yet

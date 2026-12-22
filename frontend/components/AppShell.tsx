@@ -31,6 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [checked, setChecked] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
   useEffect(() => {
     // When the session cannot be refreshed, send the user to sign in rather than leave them
@@ -41,7 +42,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     currentSession()
-      .then(setSession)
+      .then((active) => {
+        setSession(active);
+        setUnreachable(false);
+      })
+      .catch(() => setUnreachable(true))
       .finally(() => setChecked(true));
   }, [pathname]);
 
@@ -92,7 +97,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : null}
 
           <div className="ml-auto flex items-center gap-4 text-sm">
-            {!checked ? null : session ? (
+            {!checked ? null : unreachable ? (
+              <span className="text-slate-500">Cannot reach the server</span>
+            ) : session ? (
               <>
                 <span className="hidden text-slate-500 sm:inline">{session.email}</span>
                 <button onClick={signOut} className="font-medium text-slate-700 hover:text-slate-900">

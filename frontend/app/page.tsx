@@ -27,6 +27,7 @@ export default function Home() {
         if (!active || ["AGENT", "SUPERVISOR", "ADMIN"].includes(active.role)) return;
         // One catch for both: a failure must not be dressed up as "you have no cases", which
         // is what rendering an empty list after an error would say.
+        if (!active || ["AGENT", "SUPERVISOR", "ADMIN"].includes(active.role)) return;
         Promise.all([getTransactions({ limit: 5 }), listCases(5, 0)])
           .then(([transactionPage, casePage]) => {
             setTransactions(transactionPage);
@@ -35,6 +36,7 @@ export default function Home() {
           })
           .catch(() => setLoadError("Could not load your summary. Reload to try again."));
       })
+      .catch(() => setLoadError("Could not reach the server. Reload to try again."))
       .finally(() => setChecked(true));
   }, []);
 
