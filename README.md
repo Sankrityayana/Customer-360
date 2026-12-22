@@ -116,6 +116,9 @@ cd frontend && npx tsc --noEmit && npm run lint && npm run build
 Every security claim in `docs/security.md` names the test that would fail if it regressed, and
 a test asserts that every document referenced in the code exists.
 
+`e2e_check.sh` starts the API and the frontend against a temporary SQLite database, seeds it,
+and walks login, profile, transactions, cases and ownership. It needs no Supabase project.
+
 ## Layout
 
 ```

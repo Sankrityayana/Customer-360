@@ -59,13 +59,27 @@ def test_no_secret_is_committed():
         skipped = (".git/", "node_modules", "__pycache__", ".next/", ".pytest_cache")
         if not path.is_file() or any(part in str(path) for part in skipped):
             continue
-        if path.suffix in {".png", ".jpg", ".ico", ".woff2", ".lock"}:
+        if path.suffix in {".png", ".jpg", ".ico", ".woff2", ".lock", ".tsbuildinfo"}:
             continue
         if path == Path(__file__).resolve():
             continue
         text = path.read_text(errors="ignore")
         if re.search(r"postgresql\+psycopg://[^:\s]+:[^@\s<]{6,}@", text):
             offenders.append(str(path.relative_to(ROOT)))
+        # A hex secret pasted next to its name was invisible to this scan until it was tried.
+        for match in re.finditer(
+            r"(?i)(?:secret|token|password|key)\w*\s*[:=]\s*[\"']?([0-9a-f]{32,})", text
+        ):
+            value = match.group(1)
+            # Placeholders such as aaaa... or bbbb... are not secrets; real ones are not repeats.
+            if len(set(value)) > 2:
+                offenders.append(f"{path.relative_to(ROOT)}: hex secret")
+        if re.search(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}", text):
+            offenders.append(f"{path.relative_to(ROOT)}: jwt")
+        # A secret pasted under an unhelpful name still leaks; 48+ hex is not a coincidence.
+        for match in re.finditer(r"\b[0-9a-f]{48,}\b", text):
+            if len(set(match.group(0))) > 2:
+                offenders.append(f"{path.relative_to(ROOT)}: bare hex")
         if SUPABASE_HOST in text and REAL_USER in text:
             offenders.append(f"{path.relative_to(ROOT)}: real host")
 
@@ -243,3 +257,42 @@ def test_the_root_env_example_holds_only_backend_values():
     assert "API_ORIGIN" not in root_example
     assert (ROOT / "frontend/.env.example").exists()
     assert "API_ORIGIN" in (ROOT / "frontend/.env.example").read_text()
+
+
+def test_no_script_sets_a_setting_that_no_longer_exists():
+    # Removing api_token left a shell script exporting it; nothing caught that because the
+    # earlier search only looked at Python and Markdown.
+    import re
+
+    settings_source = (ROOT / "backend/app/core/settings.py").read_text()
+    known = {name.upper() for name in re.findall(r"^    ([a-z_]+): ", settings_source, flags=re.M)}
+    known |= {"API_ORIGIN", "PYTHONPATH"}
+
+    offenders = []
+    for path in ROOT.rglob("*.sh"):
+        if "node_modules" in str(path):
+            continue
+        for name in re.findall(r"^\s*export ([A-Z_]+)=", path.read_text(), flags=re.M):
+            if name not in known:
+                offenders.append(f"{path.name}: {name}")
+
+    assert not offenders, f"scripts set unknown settings: {offenders}"
+
+
+def test_no_secret_was_ever_committed():
+    # The working-tree scan cannot see a secret that was committed and then deleted; it stays
+    # in the pack file and in every clone. History is 0.5 MB, so scanning it costs nothing.
+    import re
+    import subprocess
+
+    history = subprocess.run(
+        ["git", "log", "-p", "--all"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    ).stdout
+
+    assert re.search(r"postgresql\+psycopg://[^:\s]+:[^@\s<]{6,}@", history) is None
+    assert re.search(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}", history) is None
+    for match in re.finditer(r"\b[0-9a-f]{48,}\b", history):
+        assert len(set(match.group(0))) <= 2, "a 48+ character hex string is in the history"

@@ -1,7 +1,6 @@
 #!/bin/bash
 export APP_ENV=test
 export DATABASE_URL="sqlite:////tmp/e2e3.db"
-export API_TOKEN="aaaaaaaaaaaaaaaaaaaa"
 export JWT_SECRET="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 export CORS_ORIGINS='["http://localhost:3000"]'
 export PYTHONPATH=backend

@@ -13,3 +13,4 @@ coverage.xml
 
 # Local-only working notes, never committed.
 AGENTS.md
+*.tsbuildinfo

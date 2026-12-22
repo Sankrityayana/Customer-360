@@ -77,7 +77,9 @@ disclosure.
 No secret is committed. `.env` is ignored, `.env.example` holds placeholders, and a test
 asserts that no file in the repository matches the shape of a key:
 
-- `test_no_secret_is_committed` scans every tracked file for the key shapes this project uses.
+- `test_no_secret_is_committed` scans every file in the working tree — database URLs, hex
+  secrets of 48 characters or more, and JWT-shaped strings — so a value left untracked but
+  ready for the next `git add -A` is caught too.
 
 The `JWT_SECRET` currently in use was generated for a development database and appears in
 the author's chat history. Rotate them before deploying anywhere public.
