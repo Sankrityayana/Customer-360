@@ -17,10 +17,30 @@ export function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
+export async function ensureCsrf(): Promise<string> {
+  const existing = csrfToken();
+  if (existing) return existing;
+  // A first-time visitor has no cookie yet, so the first write would be refused with an empty
+  // header. Ask the server for one before sending anything.
+  const response = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+  const body = await response.json();
+  return body?.data?.csrf_token ?? csrfToken();
+}
+
 export async function post<T>(path: string, body: unknown): Promise<T> {
+  const token = await ensureCsrf();
   return api<T>(path, {
     method: "POST",
     body: JSON.stringify(body),
-    headers: { "X-CSRF-Token": csrfToken() },
+    headers: { "X-CSRF-Token": token },
+  });
+}
+
+export async function patch<T>(path: string, body: unknown): Promise<T> {
+  const token = await ensureCsrf();
+  return api<T>(path, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+    headers: { "X-CSRF-Token": token },
   });
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import { getProfile, type Profile } from "@/lib/customers";
-import { csrfToken } from "@/lib/session";
+import { patch } from "@/lib/session";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -30,14 +30,8 @@ export default function ProfilePage() {
     setMessage("");
     setError("");
     try {
-      const updated = await fetch("/api/v1/customers/me", {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken() },
-        body: JSON.stringify({ full_name: fullName, phone }),
-      }).then((response) => response.json());
-      if (!updated.success) throw new Error(updated.error.message);
-      setProfile(updated.data);
+      const updated = await patch<Profile>("/customers/me", { full_name: fullName, phone });
+      setProfile(updated);
       setMessage("Profile updated.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save");

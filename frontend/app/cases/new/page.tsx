@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DISPUTE_CATEGORIES, REQUEST_CATEGORIES, humanise } from "@/lib/cases";
 import { getTransactions, type Transaction } from "@/lib/customers";
-import { csrfToken } from "@/lib/session";
+import { ensureCsrf } from "@/lib/session";
 
 export default function NewCasePage() {
   const router = useRouter();
@@ -33,12 +33,13 @@ export default function NewCasePage() {
     setError("");
     setBusy(true);
     try {
+      const token = await ensureCsrf();
       const response = await fetch("/api/v1/cases", {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken(),
+          "X-CSRF-Token": token,
           "Idempotency-Key": idempotencyKey.current,
         },
         body: JSON.stringify({
