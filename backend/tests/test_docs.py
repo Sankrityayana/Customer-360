@@ -114,3 +114,12 @@ def test_the_home_page_does_not_fetch_from_a_server_component():
 
     assert '"use client"' in page
     assert "currentSession" in page
+
+
+def test_tailwind_has_a_postcss_plugin():
+    # Without it the @import is copied through untouched and every utility class does
+    # nothing — the app renders, unstyled, and every test still passes.
+    config = ROOT / "frontend/postcss.config.mjs"
+
+    assert config.exists()
+    assert "@tailwindcss/postcss" in config.read_text()
