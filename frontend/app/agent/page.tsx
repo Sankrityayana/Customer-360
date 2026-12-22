@@ -10,6 +10,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ApiError } from "@/lib/api";
 import { getMyCases, getQueue, type AgentCasePage } from "@/lib/agent";
+import { humanise } from "@/lib/format";
 import { ensureCsrf } from "@/lib/session";
 
 export default function AgentQueuePage() {
@@ -75,7 +76,7 @@ export default function AgentQueuePage() {
                   {row.case_reference}
                 </Link>
                 <StatusBadge status={row.status} />
-                <span className="text-slate-500">{row.category}</span>
+                <span className="text-slate-500">{humanise(row.category)}</span>
                 <span className="ml-auto text-slate-500">
                   <DateText iso={row.created_at} />
                 </span>
@@ -111,7 +112,7 @@ export default function AgentQueuePage() {
                   {row.case_reference}
                 </Link>
                 <StatusBadge status={row.status} />
-                <span className="ml-auto text-slate-500">{row.category}</span>
+                <span className="ml-auto text-slate-500">{humanise(row.category)}</span>
               </li>
             ))}
           </ul>

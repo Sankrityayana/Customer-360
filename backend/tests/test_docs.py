@@ -374,3 +374,24 @@ def test_empty_states_do_not_assert_things_that_may_be_untrue():
 
     assert "Every submitted case has been claimed" not in agent_page
     assert "Cases appear here as soon as" in agent_page
+
+
+def test_no_page_renders_a_raw_enum_value():
+    # The agent queue showed UNRECOGNISED_TRANSACTION while every other screen humanised it.
+    # Every page is checked, so the next one cannot repeat it.
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "frontend"
+    pages = list(root.glob("app/**/*.tsx")) + list(root.glob("components/**/*.tsx"))
+    offenders = []
+
+    for path in pages:
+        text = path.read_text()
+        for field in ("status", "category", "case_type", "priority", "kind", "action"):
+            printed = len(re.findall(rf"\{{\s*\w+\.{field}\s*\}}", text))
+            as_attribute = len(re.findall(rf"{field}=\{{\s*\w+\.{field}\s*\}}", text))
+            if printed > as_attribute:
+                offenders.append(f"{path.name}: {field}")
+
+    assert not offenders, f"raw enum values rendered: {offenders}"
