@@ -99,8 +99,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">{children}</main>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 sm:px-8">
-        Customer 360 · Synthetic data only. No real customer information.
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-slate-500 sm:px-8">
+          Customer 360 · Synthetic data only. No real customer information.
+        </div>
       </footer>
     </div>
   );
