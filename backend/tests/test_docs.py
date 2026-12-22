@@ -323,3 +323,34 @@ def test_the_migration_and_seed_commands_do_not_need_pythonpath():
 
     assert "PYTHONPATH=backend python -m alembic" not in readme
     assert "PYTHONPATH=backend python backend/scripts" not in readme
+
+
+def test_the_seed_defaults_to_the_database_in_env():
+    # Asking the parser itself, not grepping the source: optional arguments print in brackets.
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "backend/scripts/seed_demo.py", "--help"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "[--url URL]" in result.stdout, "--url must be optional, not required"
+
+
+def test_the_env_file_and_scripts_do_not_depend_on_the_working_directory():
+    # Both were relative: ".env" and "backend/alembic" resolve against the cwd, so the same
+    # command worked from the repository root and failed from anywhere else.
+    import os
+
+    from app.core.settings import Settings
+
+    configured = Settings.model_config["env_file"]
+    assert os.path.isabs(configured), f"env_file must be absolute, got {configured}"
+    assert configured == str(ROOT / ".env"), "env_file must point at the repository root"
+
+    ini = (ROOT / "backend/alembic.ini").read_text()
+    assert "script_location = %(here)s/alembic" in ini

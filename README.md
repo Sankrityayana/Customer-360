@@ -90,11 +90,12 @@ JSON, and the app then refuses to start. The app reads `.env` itself.
 ## Demo data
 
 ```bash
-python backend/scripts/seed_demo.py --url "$DATABASE_URL" --reset
+python backend/scripts/seed_demo.py --reset
 ```
 
 `--reset` drops and recreates the tables, so it erases existing rows. The same seed always
-produces the same data.
+produces the same data. The script reads the database from `.env`, so no shell variable is
+needed; pass `--url` only to point it somewhere else.
 
 | Account | Password | Transactions |
 |---|---|---|

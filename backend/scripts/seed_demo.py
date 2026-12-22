@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app.models  # noqa: F401 - every model, so --reset rebuilds the whole schema
 from app.core.security import hash_password
+from app.core.settings import get_settings
 from app.database.base import Base
 from app.database.session import make_engine
 from app.models.customer import Customer
@@ -130,14 +131,19 @@ def build(session: Session, seed: int = 7, customers: int = 3, per_customer: int
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Seed deterministic demo data")
-    parser.add_argument("--url", required=True)
+    parser.add_argument(
+        "--url",
+        default=None,
+        help="defaults to the database in .env, so no shell variable is needed",
+    )
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--customers", type=int, default=3)
     parser.add_argument("--per-customer", type=int, default=18)
     parser.add_argument("--reset", action="store_true")
     args = parser.parse_args()
 
-    engine = make_engine(args.url)
+    url = args.url or get_settings().migration_url
+    engine = make_engine(url)
     if args.reset:
         Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)

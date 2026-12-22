@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -7,7 +8,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # Failing here means the process never starts, which is better than failing on the first
     # request in front of someone.
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Absolute, not ".env": a relative path resolves against the working directory, so the same
+    # command works from the repository root and fails from anywhere else.
+    model_config = SettingsConfigDict(
+        env_file=str(Path(__file__).resolve().parents[3] / ".env"), extra="ignore"
+    )
 
     database_url: str = Field(min_length=1)
     database_url_direct: str | None = None
