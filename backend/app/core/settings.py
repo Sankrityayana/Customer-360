@@ -17,7 +17,10 @@ class Settings(BaseSettings):
     database_url: str = Field(min_length=1)
     database_url_direct: str | None = None
     jwt_secret: str = Field(min_length=32)
-    cors_origins: list[str] = Field(min_length=1)
+    # Empty means no cross-origin access at all, which is the normal deployment: the frontend
+    # proxies /api, so the browser never calls this service from another origin. Requiring it
+    # forced the frontend's URL to exist before the API could start.
+    cors_origins: list[str] = Field(default_factory=list)
     app_env: str = "development"
     access_token_minutes: int = 15
     # How many proxies sit in front of the API: 1 for the Next dev server, 2 for Vercel -> Render.

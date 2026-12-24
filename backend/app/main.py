@@ -14,9 +14,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dependencies=[Depends(require_proxy_secret)],
     )
 
-    if settings is not None:
+    if settings is not None and settings.cors_origins:
         # Cookies are first-party because the frontend proxies /api to this service, so the
-        # browser sends them only to the origin that set them.
+        # browser sends them only to the origin that set them. No origins, no middleware.
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins,

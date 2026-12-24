@@ -50,9 +50,18 @@ def test_a_short_jwt_secret_is_rejected():
         settings(jwt_secret="tooshort")
 
 
-def test_an_empty_cors_list_is_rejected():
-    with pytest.raises(ValidationError):
-        settings(cors_origins=[])
+def test_an_empty_cors_list_means_no_cross_origin_access():
+    # The frontend proxies /api, so the browser never calls the API cross-origin. Requiring
+    # origins forced the Vercel URL to exist before the API could start at all.
+    assert settings(cors_origins=[]).cors_origins == []
+
+
+def test_no_cors_middleware_is_added_without_origins():
+    from app.main import create_app
+
+    app = create_app(settings(cors_origins=[]))
+
+    assert not any("CORSMiddleware" in str(m) for m in app.user_middleware)
 
 
 def test_a_sqlite_url_is_rejected_outside_tests():

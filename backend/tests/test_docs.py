@@ -431,10 +431,14 @@ def test_the_render_blueprint_matches_how_we_run_the_api():
 
     assert "--app-dir backend" in service["startCommand"]
     assert "--factory" in service["startCommand"]
+    assert "--host 0.0.0.0" in service["startCommand"], "Render only routes to a port on 0.0.0.0"
     assert service["healthCheckPath"] == "/api/v1/health"
     assert "backend/requirements.txt" in service["buildCommand"]
 
     keys = {item["key"] for item in service["envVars"]}
-    assert {"DATABASE_URL", "JWT_SECRET", "CORS_ORIGINS", "PROXY_SECRET"} <= keys
+    assert {"DATABASE_URL", "JWT_SECRET", "PROXY_SECRET"} <= keys
+    # Not CORS_ORIGINS: the frontend proxies /api, so the browser never calls the API
+    # cross-origin, and requiring it forced the Vercel URL to exist first.
+    assert "CORS_ORIGINS" not in keys
     hops = next(item for item in service["envVars"] if item["key"] == "TRUSTED_PROXY_HOPS")
     assert hops["value"] == "2", "Vercel sits in front of Render"

@@ -19,7 +19,7 @@ environment variables.
 | `DATABASE_URL` | Supabase pooler, port 6543, `postgresql+psycopg://` prefix |
 | `DATABASE_URL_DIRECT` | Supabase direct, port 5432 — migrations use this |
 | `JWT_SECRET` | `openssl rand -hex 32` |
-| `CORS_ORIGINS` | `["https://<your-vercel-domain>"]` — fill this after step 2 |
+| `CORS_ORIGINS` | optional — leave it empty. The frontend proxies `/api`, so the browser never calls the API from another origin |
 | `PROXY_SECRET` | `openssl rand -hex 24` — the same value goes to Vercel |
 
 Migrations are not run by the service. Run them once from a machine that has the repository:
@@ -27,6 +27,10 @@ Migrations are not run by the service. Run them once from a machine that has the
 ```bash
 python -m alembic -c backend/alembic.ini upgrade head
 ```
+
+The start command binds `--host 0.0.0.0`. Without it uvicorn listens on 127.0.0.1 only: the
+build succeeds, the log says "Application startup complete", and Render then reports *no open
+ports detected* because nothing is listening on the interface it routes to.
 
 Check it: `https://<api>.onrender.com/api/v1/health` returns
 `{"success":true,"data":{"status":"ok"},"message":""}`.
@@ -44,7 +48,8 @@ Import the repository, set **Root Directory** to `frontend`, and add two environ
 first build and redeploy after changing it. `API_PROXY_SECRET` is read by the middleware at
 request time.
 
-Then go back to Render and set `CORS_ORIGINS` to the Vercel domain, and redeploy the API.
+Nothing to set on Render after this: the proxy keeps every request same-origin, so
+`CORS_ORIGINS` is not needed. Set it only if something calls the API directly from a browser.
 
 ## 3. What the two settings do
 
