@@ -107,17 +107,33 @@ open so uptime checks keep working.
 
 The secret is a shared static value: rotate it by changing it in both places at once.
 
+## Attachments
+
+| Rule | How |
+|---|---|
+| type | allow-list of five content types; anything else is a 422 |
+| size | 5 MB cap; larger is a 413 |
+| name | the uploaded filename is kept for display only — the stored key is generated, so `../` cannot reach the filesystem |
+| storage | bytes live outside the database: a local directory in development, a private Supabase Storage bucket in production |
+| download | always `Content-Disposition: attachment` with `X-Content-Type-Options: nosniff`, so a stored file cannot run in the app's origin |
+| access | the customer sees only their own cases; an agent only the cases assigned to them |
+
 ## Not implemented — stated plainly
 
-The audit log records role changes and activations; case actions live in `case_history`, not
-here, which is why that gap row is gone rather than replaced.
+The audit log records logins, case creation, status changes, assignments, escalations,
+internal notes, resolution decisions, role changes and activations. Its rows carry a resource
+type. Case-level history stays in `case_history`.
+
+Both services send a Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy` and `Permissions-Policy`. The frontend policy allows `'unsafe-inline'` for
+scripts because Next injects its own bootstrap script; a nonce would tighten it further and is
+not built.
 
 | Gap | Consequence | Where it is planned |
 |---|---|---|
 | **Rate limiting is per process** | the limiter is in memory, so two API instances each get their own budget; a shared store is the fix if the API ever runs more than one worker | noted, not scheduled |
 | **No email delivery** | reset tokens are returned in the response outside production and must be copied by hand | not scheduled |
-| **No attachment scanning** | file uploads do not exist yet; when they do, type and size limits are needed | not scheduled |
-| **No CSP or security headers** | the app relies on React's escaping for XSS defence | not scheduled |
+| **Attachments are not scanned** | uploads are limited to PDF, PNG, JPEG, TXT and CSV up to 5 MB and are always served as a download with `nosniff`, but the bytes are not inspected for malware | not scheduled |
 | **The local `.env` holds development values** | production runs on freshly generated `JWT_SECRET` and `PROXY_SECRET` set in Render; the local ones must not be reused if the API is ever pointed at the production database | noted |
 
 ## Secrets

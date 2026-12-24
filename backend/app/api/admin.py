@@ -77,6 +77,7 @@ def audit_log(
                 id=str(row.id),
                 actor_id=str(row.actor_id) if row.actor_id else None,
                 action=row.action,
+                resource_type=row.resource_type,
                 target_id=str(row.target_id) if row.target_id else None,
                 detail=row.detail,
                 created_at=row.created_at.isoformat(),

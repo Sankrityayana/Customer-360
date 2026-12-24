@@ -3,7 +3,7 @@
 PostgreSQL, UUID primary keys throughout. 15 tables: the 13 the specification lists, plus two
 without which a stated requirement has nowhere to store its state.
 
-**Built so far: 11 of 15.** Migrations `0001` to `0006`. The table list below marks each one, so
+**Built so far: 13 of 15.** Migrations `0001` to `0009`. The table list below marks each one, so
 a reader can tell what exists from what is designed.
 
 | Migration | Tables |
@@ -14,7 +14,10 @@ a reader can tell what exists from what is designed.
 | `0004_cases` | cases, case_history, idempotency_records |
 | `0005_case_messages` | case_messages |
 | `0006_audit_log` | audit_log |
-| not yet | case_attachments, notifications, and two reporting tables |
+| `0007_notifications` | notifications |
+| `0008_audit_resource_type` | adds `audit_log.resource_type` |
+| `0009_case_attachments` | case_attachments |
+| not yet | two reporting tables |
 
 ## Why 15 and not 13
 
@@ -59,7 +62,7 @@ users 1--N idempotency_records
 | `case_history` | append-only transitions | FK `case_id` |
 | `case_messages` | customer-visible and internal | FK `case_id`, `visibility` |
 | `case_attachments` | metadata only | FK `case_id`, `storage_key` |
-| `notifications` | in-app events | FK `user_id` |
+| `notifications` | in-app events | FK `user_id`, nullable FK `case_id` |
 | `audit_log` | append-only operations | FK `actor_id` nullable |
 | `idempotency_records` | replay protection | unique `(user_id, idempotency_key)` |
 | `refresh_tokens` | rotation and revocation | unique `token_hash` |

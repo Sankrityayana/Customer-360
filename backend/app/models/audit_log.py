@@ -16,6 +16,7 @@ class AuditLog(Base):
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
     action: Mapped[str] = mapped_column(String(40), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(20), nullable=False, default="")
     target_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     detail: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(

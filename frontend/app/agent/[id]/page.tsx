@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api";
 import { getAgentCase, type AgentDetail } from "@/lib/agent";
 import { humanise } from "@/lib/format";
 import { ensureCsrf } from "@/lib/session";
+import { Attachments } from "@/components/Attachments";
 
 const NEXT_STATUSES: Record<string, string[]> = {
   SUBMITTED: ["ASSIGNED", "ESCALATED", "REJECTED", "CLOSED"],
@@ -20,7 +21,7 @@ const NEXT_STATUSES: Record<string, string[]> = {
   UNDER_REVIEW: ["AWAITING_CUSTOMER", "RESOLVED", "REJECTED", "ESCALATED"],
   AWAITING_CUSTOMER: ["UNDER_REVIEW", "ESCALATED", "CLOSED"],
   ESCALATED: ["UNDER_REVIEW", "RESOLVED", "REJECTED"],
-  RESOLVED: ["CLOSED"],
+  RESOLVED: ["CLOSED", "UNDER_REVIEW"],
   REJECTED: ["CLOSED"],
   CLOSED: [],
 };
@@ -219,6 +220,8 @@ export default function AgentCasePage() {
           ))}
         </ol>
       </Card>
+
+      <Attachments caseId={row.id} />
     </div>
   );
 }

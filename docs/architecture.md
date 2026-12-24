@@ -2,9 +2,9 @@
 
 A modular monolith. One deployable backend, one deployable frontend, one database.
 
-**Built so far: phases 1 to 8.** Customer, agent and admin portals exist end to end, with
-supervisor analytics and an audit log. Attachments and notifications are designed here but not
-built; each section below says which it is.
+**Built so far: phases 1 to 9.** Customer, agent, supervisor and admin portals exist end to
+end, with analytics, an audit log, notifications and security headers. Attachments are designed
+here but not built; each section below says which it is.
 
 ## Why a monolith
 

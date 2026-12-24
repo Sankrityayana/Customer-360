@@ -58,6 +58,12 @@ expect "backend health" "$(status_of localhost:8000/api/v1/health)" "200"
 expect "proxy health" "$(status_of "$B/health")" "200"
 expect "home page" "$(status_of localhost:3000/)" "200"
 
+# The security headers are set by Next and by the API; the proxy must pass them through.
+expect "the home page sends a content security policy" \
+  "$(curl -s -D - -o /dev/null --max-time 5 localhost:3000/ | grep -ci "content-security-policy")" "1"
+expect "the api sends a content security policy" \
+  "$(curl -s -D - -o /dev/null --max-time 5 localhost:8000/api/v1/health | grep -ci "content-security-policy")" "1"
+
 curl -s -c /tmp/jar_e2e.txt "$B/auth/csrf" -o /tmp/csrf_e2e.json
 expect "csrf token issued" "$(python3 -c "import json;print(len(json.load(open('/tmp/csrf_e2e.json'))['data']['csrf_token']))")" "64"
 
@@ -127,10 +133,12 @@ expect "admin changes the agent's role" \
   "$(curl -s -b /tmp/jar_admin.txt -X PATCH "$B/admin/users/$AGENT_ID/role" -H 'Content-Type: application/json' \
       -H "X-CSRF-Token: $MCSRF" -d '{"role":"SUPERVISOR"}' |
       json "json.load(sys.stdin)['data']['role']")" "SUPERVISOR"
-expect "the audit log has one row" \
-  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "json.load(sys.stdin)['data']['total']")" "1"
+# The audit log now holds logins and case events too, so the check names the action.
+expect "the audit log records the role change" \
+  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "sum(1 for r in json.load(sys.stdin)['data']['items'] if r['action'] == 'ROLE_CHANGED')")" \
+  "1"
 expect "the audit row is a role change" \
-  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "json.load(sys.stdin)['data']['items'][0]['detail']")" \
+  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "[r for r in json.load(sys.stdin)['data']['items'] if r['action'] == 'ROLE_CHANGED'][0]['detail']")" \
   "AGENT -> SUPERVISOR"
 
 ME=$(curl -s -b /tmp/jar_admin.txt "$B/admin/users?search=admin@" | python3 -c "
@@ -165,8 +173,13 @@ curl -s -b /tmp/jar_admin.txt -X PATCH "$B/admin/users/$AGENT_ID/role" -H 'Conte
   -H "X-CSRF-Token: $MCSRF" -d '{"role":"AGENT"}' >/dev/null
 expect "demoting again takes the board away from the same session" \
   "$(status_of -b /tmp/jar_agent.txt "$B/analytics/summary")" "403"
-expect "the audit log has both changes" \
-  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "json.load(sys.stdin)['data']['total']")" "2"
+expect "the audit log has both role changes" \
+  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "sum(1 for r in json.load(sys.stdin)['data']['items'] if r['action'] == 'ROLE_CHANGED')")" \
+  "2"
+# Four accounts sign in during this run: customer, agent, admin, supervisor.
+expect "every sign-in is audited" \
+  "$(curl -s -b /tmp/jar_admin.txt "$B/admin/audit" | json "sum(1 for r in json.load(sys.stdin)['data']['items'] if r['action'] == 'LOGIN')")" \
+  "4"
 
 kill $API $WEB 2>/dev/null
 sleep 1

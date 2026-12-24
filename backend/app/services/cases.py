@@ -17,6 +17,7 @@ from app.models.case_history import CaseHistory
 from app.models.idempotency import IdempotencyRecord
 from app.models.transaction import Transaction
 from app.models.user import User
+from app.services import audit, notifications
 
 # One dict, not a chain of ifs: the diagram and the code cannot drift apart.
 ALLOWED_TRANSITIONS = {
@@ -25,7 +26,7 @@ ALLOWED_TRANSITIONS = {
     "UNDER_REVIEW": {"AWAITING_CUSTOMER", "RESOLVED", "REJECTED", "ESCALATED"},
     "AWAITING_CUSTOMER": {"UNDER_REVIEW", "ESCALATED", "CLOSED"},
     "ESCALATED": {"UNDER_REVIEW", "RESOLVED", "REJECTED"},
-    "RESOLVED": {"CLOSED"},
+    "RESOLVED": {"CLOSED", "UNDER_REVIEW"},
     "REJECTED": {"CLOSED"},
     "CLOSED": set(),
 }
@@ -65,6 +66,15 @@ def transition(session: Session, case: Case, target: str, actor: User | None, ac
             new_status=target,
             action=action,
         )
+    )
+    notifications.case_status_changed(session, case, previous, actor)
+    audit.record(
+        session,
+        actor.id if actor else None,
+        "CASE_STATUS_CHANGED",
+        case.id,
+        f"{previous} -> {target}",
+        "CASE",
     )
     return case
 
@@ -136,6 +146,8 @@ def create(
             action="CREATED",
         )
     )
+    notifications.case_submitted(session, case)
+    audit.record(session, user.id, "CASE_CREATED", case.id, case.case_reference, "CASE")
     session.commit()
     return case
 

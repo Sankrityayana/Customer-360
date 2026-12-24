@@ -117,7 +117,7 @@ def test_an_admin_changes_a_role_and_it_is_audited(client, session, people):
 
     assert response.status_code == 200
     assert response.json()["data"]["role"] == "SUPERVISOR"
-    rows = session.query(AuditLog).all()
+    rows = session.query(AuditLog).filter(AuditLog.action == "ROLE_CHANGED").all()
     assert len(rows) == 1
     assert rows[0].action == "ROLE_CHANGED"
     assert rows[0].detail == "AGENT -> SUPERVISOR"
@@ -135,7 +135,9 @@ def test_an_admin_cannot_change_their_own_role(client, session, people):
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "SELF_CHANGE"
-    assert session.query(AuditLog).count() == 0, "a refused change must leave no record"
+    assert session.query(AuditLog).filter(AuditLog.action != "LOGIN").count() == 0, (
+        "a refused change must leave no record"
+    )
 
 
 def test_an_admin_cannot_deactivate_themselves(client, session, people):
@@ -147,7 +149,7 @@ def test_an_admin_cannot_deactivate_themselves(client, session, people):
     )
 
     assert response.status_code == 409
-    assert session.query(AuditLog).count() == 0
+    assert session.query(AuditLog).filter(AuditLog.action != "LOGIN").count() == 0
 
 
 def test_deactivating_a_user_ends_their_session(client, session, people):
@@ -195,7 +197,7 @@ def test_a_change_that_changes_nothing_is_refused_and_not_audited(client, sessio
     )
 
     assert response.status_code == 409
-    assert session.query(AuditLog).count() == 0
+    assert session.query(AuditLog).filter(AuditLog.action != "LOGIN").count() == 0
 
 
 def test_an_unknown_role_is_refused(client, session, people):
@@ -208,7 +210,7 @@ def test_an_unknown_role_is_refused(client, session, people):
     )
 
     assert response.status_code == 422
-    assert session.query(AuditLog).count() == 0
+    assert session.query(AuditLog).filter(AuditLog.action != "LOGIN").count() == 0
 
 
 def test_the_audit_list_is_newest_first_and_paginates(client, people):
@@ -224,7 +226,8 @@ def test_the_audit_list_is_newest_first_and_paginates(client, people):
     response = client.get("/api/v1/admin/audit?limit=1")
 
     body = response.json()["data"]
-    assert body["total"] == 2
+    # Two changes plus the admin's own sign-in, which is now audited as well.
+    assert body["total"] == 3
     assert len(body["items"]) == 1
     assert body["items"][0]["action"] == "USER_DEACTIVATED", "newest first"
 

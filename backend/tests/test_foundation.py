@@ -169,3 +169,34 @@ def test_cors_allows_credentials_so_the_cookie_can_travel(client):
     )
 
     assert response.headers.get("access-control-allow-credentials") == "true"
+
+
+def test_local_storage_is_refused_in_production():
+    # A deployed instance has no durable disk: uploads would be accepted and then lost.
+    with pytest.raises(ValidationError, match="storage_backend must not be local"):
+        settings(
+            app_env="production",
+            database_url="postgresql+psycopg://u:p@localhost:5432/db",
+            storage_backend="local",
+        )
+
+
+def test_supabase_storage_needs_a_url_and_a_key():
+    with pytest.raises(ValidationError, match="supabase storage needs"):
+        settings(
+            app_env="production",
+            database_url="postgresql+psycopg://u:p@x:5432/db",
+            storage_backend="supabase",
+        )
+
+
+def test_supabase_storage_is_accepted_with_both_values():
+    configured = settings(
+        app_env="production",
+        database_url="postgresql+psycopg://u:p@x:5432/db",
+        storage_backend="supabase",
+        supabase_url="https://example.supabase.co",
+        supabase_service_key="service-key",
+    )
+
+    assert configured.storage_backend == "supabase"

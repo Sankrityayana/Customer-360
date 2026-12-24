@@ -1,8 +1,20 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, agent, analytics, auth, cases, customers, health
+from app.api import (
+    admin,
+    agent,
+    analytics,
+    attachments,
+    auth,
+    cases,
+    customers,
+    health,
+    notifications,
+    supervisor,
+)
 from app.core.errors import install_error_handlers
+from app.core.headers import SecurityHeadersMiddleware
 from app.core.proxy import require_proxy_secret
 from app.core.settings import Settings
 
@@ -26,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     install_error_handlers(app)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.include_router(health.router, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(customers.router, prefix="/api/v1")
@@ -33,6 +46,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(agent.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
     app.include_router(analytics.router, prefix="/api/v1")
+    app.include_router(supervisor.router, prefix="/api/v1")
+    app.include_router(notifications.router, prefix="/api/v1")
+    app.include_router(attachments.router, prefix="/api/v1")
     return app
 
 

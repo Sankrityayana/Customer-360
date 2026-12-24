@@ -79,14 +79,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? [
                     { href: "/agent", label: "Agent queue" },
                     ...(SUPERVISOR_ROLES.includes(session.role)
-                      ? [{ href: "/analytics", label: "Analytics" }]
+                      ? [
+                          { href: "/supervisor", label: "Supervisor" },
+                          { href: "/analytics", label: "Analytics" },
+                        ]
                       : []),
                     ...(ADMIN_ROLES.includes(session.role)
                       ? [{ href: "/admin", label: "Admin" }]
                       : []),
                   ]
                 : CUSTOMER_LINKS
-              ).map((link) => {
+              )
+                .concat([{ href: "/notifications", label: "Notifications" }])
+                .map((link) => {
                 const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
                 return (
                   <Link

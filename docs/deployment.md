@@ -21,6 +21,10 @@ environment variables.
 | `JWT_SECRET` | `openssl rand -hex 32` |
 | `CORS_ORIGINS` | optional — leave it empty. The frontend proxies `/api`, so the browser never calls the API from another origin |
 | `PROXY_SECRET` | `openssl rand -hex 24` — the same value goes to Vercel |
+| `STORAGE_BACKEND` | `supabase` — a deployed instance has no durable disk, so the local backend would lose files on every restart |
+| `SUPABASE_URL` | the project URL |
+| `SUPABASE_SERVICE_KEY` | the service role key — it bypasses row-level security, so it lives only on Render |
+| `STORAGE_BUCKET` | `case-attachments`, created as a **private** bucket |
 
 Migrations are not run by the service. Run them once from a machine that has the repository:
 
@@ -60,6 +64,17 @@ Nothing to set on Render after this: the proxy keeps every request same-origin, 
 
 Both are described in `docs/security.md`. Leaving `PROXY_SECRET` unset turns the check off,
 which is what local development uses.
+
+## Attachments storage
+
+Uploads are written to the storage backend, and only their metadata goes to Postgres. In
+development `STORAGE_BACKEND=local` writes to a directory. On Render that directory is
+ephemeral, so set `STORAGE_BACKEND=supabase` and create a private bucket named in
+`STORAGE_BUCKET`.
+
+The Supabase backend talks to the Storage REST API with the service key. It is written but
+**not exercised by the test suite** — the sandbox has no Supabase access — so treat the first
+upload on the deployed site as its first real test.
 
 ## 4. Known behaviour on the free plan
 

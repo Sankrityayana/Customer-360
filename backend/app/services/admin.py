@@ -50,7 +50,7 @@ def change_role(session: Session, actor: User, user_id: uuid.UUID, role_name: st
     # Assign the relationship, not just the foreign key: the session keeps loaded objects
     # after commit, so a bare role_id leaves target.role pointing at the old role.
     target.role = role
-    audit.record(session, actor.id, "ROLE_CHANGED", target.id, f"{previous} -> {role_name}")
+    audit.record(session, actor.id, "ROLE_CHANGED", target.id, f"{previous} -> {role_name}", "USER")
     session.commit()
     return target
 
@@ -73,7 +73,9 @@ def set_active(session: Session, actor: User, user_id: uuid.UUID, active: bool) 
             )
         ):
             token.revoked = True
-    audit.record(session, actor.id, "USER_ACTIVATED" if active else "USER_DEACTIVATED", target.id)
+    audit.record(
+        session, actor.id, "USER_ACTIVATED" if active else "USER_DEACTIVATED", target.id, "", "USER"
+    )
     session.commit()
     return target
 

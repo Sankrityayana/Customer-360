@@ -9,6 +9,7 @@ import { DateTimeText } from "@/components/ui/DateText";
 import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getCase, getHistory, humanise, type CaseRow, type HistoryRow } from "@/lib/cases";
+import { Attachments } from "@/components/Attachments";
 
 export default function CaseDetailPage() {
   const params = useParams<{ id: string }>();
@@ -80,6 +81,8 @@ export default function CaseDetailPage() {
           ))}
         </ol>
       </section>
+
+      <Attachments caseId={row.id} />
     </div>
   );
 }

@@ -16,6 +16,7 @@ from app.core.settings import get_settings
 from app.database.deps import get_session
 from app.models.user import User
 from app.schemas.auth import LoginIn, RegisterIn, ResetConfirmIn, ResetRequestIn
+from app.services import audit
 from app.services import auth as service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -152,6 +153,8 @@ def login(
     )
     csrf = opaque_token()
     _set_session(response, tokens, csrf)
+    audit.record(session, user.id, "LOGIN", user.id, "", "USER")
+    session.commit()
     return success({**_user_out(user), "csrf_token": csrf}, "Signed in")
 
 

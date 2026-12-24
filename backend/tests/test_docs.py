@@ -655,3 +655,50 @@ def test_every_test_named_in_the_docs_exists():
     missing = sorted(named - existing)
     assert not missing, f"the docs cite tests that do not exist: {missing}"
     assert named, "the check found no test names, so it proves nothing"
+
+
+def test_the_api_sets_security_headers():
+    # The API returns JSON and nothing else, so its policy can be the strictest one.
+    from app.core.headers import API_SECURITY_HEADERS
+
+    assert API_SECURITY_HEADERS["X-Content-Type-Options"] == "nosniff"
+    assert API_SECURITY_HEADERS["X-Frame-Options"] == "DENY"
+    assert "default-src 'none'" in API_SECURITY_HEADERS["Content-Security-Policy"]
+
+
+def test_the_frontend_sets_a_content_security_policy():
+    config = (ROOT / "frontend/next.config.ts").read_text()
+
+    assert "Content-Security-Policy" in config
+    assert "frame-ancestors 'none'" in config
+    assert "X-Frame-Options" in config
+
+
+def test_the_migration_compile_step_works_with_the_ci_environment():
+    # The guard that refuses local storage in production broke this CI step: it runs with
+    # APP_ENV=production and nothing else. Compiling here catches that before the push.
+    import os
+    import subprocess
+    import sys
+
+    env = {
+        **os.environ,
+        "APP_ENV": "production",
+        "DATABASE_URL": "postgresql+psycopg://user:pass@localhost:5432/db",
+        "JWT_SECRET": "b" * 40,
+        "CORS_ORIGINS": '["http://localhost:3000"]',
+        "STORAGE_BACKEND": "supabase",
+        "SUPABASE_URL": "https://example.supabase.co",
+        "SUPABASE_SERVICE_KEY": "test-service-key",
+    }
+
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "-c", "backend/alembic.ini", "upgrade", "head", "--sql"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr[-600:]
+    assert "CREATE TABLE" in result.stdout

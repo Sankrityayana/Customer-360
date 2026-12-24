@@ -12,15 +12,19 @@ import { humanise } from "@/lib/format";
 
 export default function AuditPageView() {
   const [page, setPage] = useState<AuditPage | null>(null);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    listAudit()
-      .then(setPage)
+    listAudit(20, offset)
+      .then((data) => {
+        setPage(data);
+        setError("");
+      })
       .catch((caught) =>
         setError(caught instanceof ApiError ? caught.message : "Could not load the audit log"),
       );
-  }, []);
+  }, [offset]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -38,7 +42,13 @@ export default function AuditPageView() {
       ) : null}
 
       <Card>
-        <CardHeader title={`${page?.total ?? 0} recorded changes`} />
+        <CardHeader
+          title={
+            page
+              ? `${offset + 1}–${Math.min(offset + page.items.length, page.total)} of ${page.total} recorded changes`
+              : "Recorded changes"
+          }
+        />
         {!page ? (
           <SkeletonRows rows={4} />
         ) : page.items.length === 0 ? (
@@ -56,6 +66,24 @@ export default function AuditPageView() {
             ))}
           </ul>
         )}
+        {page && page.total > 20 ? (
+          <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm">
+            <button
+              disabled={offset === 0}
+              onClick={() => setOffset(Math.max(0, offset - 20))}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 disabled:opacity-50"
+            >
+              Newer
+            </button>
+            <button
+              disabled={offset + 20 >= page.total}
+              onClick={() => setOffset(offset + 20)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 disabled:opacity-50"
+            >
+              Older
+            </button>
+          </div>
+        ) : null}
       </Card>
     </div>
   );

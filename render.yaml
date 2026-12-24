@@ -29,3 +29,12 @@ services:
         sync: false
       - key: PROXY_SECRET
         sync: false
+      # The disk here is ephemeral: local storage would lose every upload on restart.
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: STORAGE_BUCKET
+        value: case-attachments
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false

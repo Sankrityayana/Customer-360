@@ -8,6 +8,7 @@ from app.core.errors import ApiError
 from app.models.case import Case
 from app.models.case_message import CaseMessage
 from app.models.user import User
+from app.services import audit, notifications
 from app.services.cases import TERMINAL, history_for, transition
 
 SUPERVISOR_ROLES = {"SUPERVISOR", "ADMIN"}
@@ -46,6 +47,7 @@ def claim(session: Session, case_id: uuid.UUID, agent: User) -> Case:
     session.commit()
     case = session.get(Case, case_id)
     transition(session, case, "ASSIGNED", agent, "CLAIMED")
+    notifications.case_assigned(session, case, agent.id)
     session.commit()
     return case
 
@@ -105,6 +107,27 @@ def add_message(
         kind="NOTE" if is_internal else "MESSAGE",
     )
     session.add(message)
+    # An internal note is for the team; only a visible message reaches the customer.
+    if is_internal:
+        audit.record(session, agent.id, "INTERNAL_NOTE_ADDED", case.id, "", "CASE")
+    else:
+        notifications.agent_message(session, case)
+    session.commit()
+    return message
+
+
+def add_customer_message(session: Session, case: Case, customer: User, body: str) -> CaseMessage:
+    if case.status in TERMINAL:
+        raise ApiError(409, "CASE_CLOSED", "a closed case cannot be changed")
+    message = CaseMessage(
+        case_id=case.id,
+        author_id=customer.id,
+        body=body,
+        is_internal=False,
+        kind="MESSAGE",
+    )
+    session.add(message)
+    notifications.customer_message(session, case)
     session.commit()
     return message
 

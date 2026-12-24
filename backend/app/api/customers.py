@@ -9,6 +9,7 @@ from app.core.envelope import success
 from app.database.deps import get_session
 from app.models.user import User
 from app.schemas.customer import CustomerUpdate, TransactionPage
+from app.schemas.message import MessageIn
 from app.services import cases as case_service
 from app.services import customers as customer_service
 from app.services import transactions as transaction_service
@@ -119,3 +120,26 @@ def get_transaction(
     customer_id = customer_service.customer_id_for(session, user)
     row = transaction_service.get_for_customer(session, customer_id, transaction_id)
     return success(_transaction_out(row))
+
+
+@router.post("/cases/{case_id}/messages", status_code=201, dependencies=[Depends(csrf_protect)])
+def reply_on_case(
+    case_id: uuid.UUID,
+    payload: MessageIn,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    from app.services import agent as agent_service
+
+    customer_id = customer_service.customer_id_for(session, user)
+    case = case_service.get_for_customer(session, customer_id, case_id)
+    message = agent_service.add_customer_message(session, case, user, payload.body)
+    return success(
+        {
+            "id": str(message.id),
+            "body": message.body,
+            "kind": message.kind,
+            "created_at": message.created_at.isoformat(),
+        },
+        "Message sent",
+    )

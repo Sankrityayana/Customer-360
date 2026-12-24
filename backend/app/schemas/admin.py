@@ -28,6 +28,7 @@ class AuditOut(BaseModel):
     id: str
     actor_id: str | None
     action: str
+    resource_type: str
     target_id: str | None
     detail: str
     created_at: str

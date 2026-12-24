@@ -24,6 +24,10 @@ jobs:
           DATABASE_URL: postgresql+psycopg://user:pass@localhost:5432/db
           JWT_SECRET: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
           CORS_ORIGINS: '["http://localhost:3000"]'
+          # Production refuses the local storage backend, so the step has to say which one.
+          STORAGE_BACKEND: supabase
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_SERVICE_KEY: test-service-key
         run: python -m alembic -c backend/alembic.ini upgrade head --sql
       - name: tests
         run: pytest
