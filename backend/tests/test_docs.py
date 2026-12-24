@@ -493,3 +493,165 @@ def test_the_database_doc_lists_every_migration_that_exists():
 
     assert f"Migrations `0001` to `{versions[-1]}`" in doc, f"last migration is {versions[-1]}"
     assert f"Built so far: {tables} of 15" in doc, f"{tables} tables exist"
+
+
+def test_the_demo_script_names_accounts_that_exist_in_the_seed():
+    # A demo script that tells you to sign in as an account the seed does not create fails
+    # live, in front of the room. The seed builds the customer emails at run time, so the
+    # check runs the seed rather than grepping it.
+    import re
+
+    from app.database.base import Base
+    from app.models.role import Role
+    from app.models.user import User
+    from scripts.seed_demo import build
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    script = (ROOT / "docs/demo-script.md").read_text()
+    emails = set(re.findall(r"[a-z0-9.]+@example\.com", script))
+    assert emails, "the script names at least one account"
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        for name in ("CUSTOMER", "AGENT", "SUPERVISOR", "ADMIN"):
+            session.add(Role(name=name, description=name))
+        session.commit()
+        build(session, seed=7, customers=3, per_customer=2)
+        created = {user.email for user in session.query(User).all()}
+
+    missing = sorted(emails - created)
+    assert not missing, f"the demo script signs in as accounts the seed does not create: {missing}"
+
+
+def test_the_demo_script_is_linked_from_the_readme():
+    assert "docs/demo-script.md" in (ROOT / "README.md").read_text()
+
+
+def test_the_numbers_quoted_in_the_demo_script_are_the_seeded_ones():
+    # "Median resolution 3.0 h" is said out loud; it has to be what the seed produces.
+    from app.database.base import Base
+    from app.models.role import Role
+    from app.services.analytics import summary
+    from scripts.seed_demo import build
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        for name in ("CUSTOMER", "AGENT", "SUPERVISOR", "ADMIN"):
+            session.add(Role(name=name, description=name))
+        session.commit()
+        build(session, seed=7, customers=3, per_customer=18)
+        resolution = summary(session)["resolution"]
+
+    script = (ROOT / "docs/demo-script.md").read_text()
+    assert f"{resolution['median_hours']:.1f} h" in script, resolution
+
+
+def test_the_agent_page_transition_map_matches_the_backend():
+    # The page keeps its own copy of the allowed transitions. If the two drift, the buttons
+    # offer moves the API refuses, and the agent sees a 409 mid-demo.
+    import re
+
+    from app.services.cases import ALLOWED_TRANSITIONS
+
+    source = (ROOT / "frontend/app/agent/[id]/page.tsx").read_text()
+    block = source.split("const NEXT_STATUSES", 1)[1].split("};", 1)[0]
+    page = {
+        status: set(re.findall(r'"([A-Z_]+)"', targets))
+        for status, targets in re.findall(r"(\w+):\s*\[([^\]]*)\]", block)
+    }
+
+    assert page, "the map was not parsed"
+    assert page == ALLOWED_TRANSITIONS, "the agent page and the backend disagree"
+
+
+def test_the_frontend_category_lists_match_the_backend():
+    # The new-case form offers its own copy of the categories. A drift means a 422 on submit,
+    # in front of the room.
+    import re
+
+    from app.models.case import DISPUTE_CATEGORIES, REQUEST_CATEGORIES
+
+    source = (ROOT / "frontend/lib/cases.ts").read_text()
+
+    def parse(name: str) -> set[str]:
+        block = source.split(f"export const {name} = [", 1)[1].split("];", 1)[0]
+        return set(re.findall(r'"([A-Z_]+)"', block))
+
+    assert parse("DISPUTE_CATEGORIES") == set(DISPUTE_CATEGORIES)
+    assert parse("REQUEST_CATEGORIES") == set(REQUEST_CATEGORIES)
+
+
+def test_humanise_is_defined_once():
+    # It was defined in both lib/cases.ts and lib/format.ts; a fix to one would miss the other.
+    root = ROOT / "frontend/lib"
+    definitions = [
+        path.name for path in root.glob("*.ts") if "export function humanise" in path.read_text()
+    ]
+
+    assert definitions == ["format.ts"], definitions
+
+
+def test_the_transaction_status_filter_matches_the_backend():
+    # The filter is hard-coded in the page; a status the backend does not know returns an
+    # empty list rather than an error, which looks like "no transactions" mid-demo.
+    import re
+
+    from app.models.transaction import TRANSACTION_STATUSES
+
+    source = (ROOT / "frontend/app/transactions/page.tsx").read_text()
+    offered = set(re.findall(r'<option value="([A-Z_]+)"', source))
+
+    assert offered == set(TRANSACTION_STATUSES), offered
+
+
+def test_the_case_type_choices_match_the_backend():
+    import re
+
+    from app.models.case import CASE_TYPES
+
+    source = (ROOT / "frontend/app/cases/new/page.tsx").read_text()
+    offered = set(re.findall(r'<option value="([A-Z_]+)"', source))
+
+    assert offered == set(CASE_TYPES), offered
+
+
+def test_every_setting_is_in_the_env_example():
+    # PROXY_SECRET and TRUSTED_PROXY_HOPS were added and never reached .env.example, so anyone
+    # copying it never learned they existed.
+    from app.core.settings import Settings
+
+    example = (ROOT / ".env.example").read_text()
+
+    missing = [name.upper() for name in Settings.model_fields if name.upper() not in example]
+    assert not missing, f"settings missing from .env.example: {missing}"
+
+
+def test_every_frontend_variable_is_in_its_env_example():
+    example = (ROOT / "frontend/.env.example").read_text()
+
+    for name in ("API_ORIGIN", "API_PROXY_SECRET"):
+        assert name in example, name
+
+
+def test_every_test_named_in_the_docs_exists():
+    # docs/security.md says "the test that would fail if this regressed" and names it. A
+    # renamed test leaves the claim pointing at nothing, and the reader finds no such test.
+    import re
+
+    docs = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    named = set()
+    for doc in docs:
+        named |= set(re.findall(r"`(test_[a-z0-9_]+)`", doc.read_text()))
+
+    existing = set()
+    for path in (ROOT / "backend/tests").glob("test_*.py"):
+        existing |= set(re.findall(r"def (test_[a-z0-9_]+)", path.read_text()))
+
+    missing = sorted(named - existing)
+    assert not missing, f"the docs cite tests that do not exist: {missing}"
+    assert named, "the check found no test names, so it proves nothing"

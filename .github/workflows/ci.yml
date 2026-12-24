@@ -55,3 +55,25 @@ jobs:
           largest=$(find .next -name "*.css" -exec stat -c %s {} + | sort -n | tail -1)
           echo "largest css chunk: ${largest} bytes"
           test "${largest:-0}" -gt 1000
+
+  e2e:
+    # e2e_check.sh sat unrun for six phases because nothing ran it. It walks the whole
+    # application through the Next proxy, which is where the cookie and CSRF behaviour lives.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: smoke test through the proxy
+        run: bash e2e_check.sh

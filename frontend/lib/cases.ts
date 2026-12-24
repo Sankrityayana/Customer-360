@@ -39,13 +39,8 @@ export const REQUEST_CATEGORIES = [
   "OTHER",
 ];
 
-export function humanise(value: string): string {
-  return value
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
+// One implementation: a second copy here would drift from the one the other pages use.
+export { humanise } from "@/lib/format";
 
 export async function listCases(limit = 20, offset = 0): Promise<CasePage> {
   return api<CasePage>(`/cases?limit=${limit}&offset=${offset}`);

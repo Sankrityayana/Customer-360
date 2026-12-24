@@ -63,7 +63,7 @@ pip install -r backend/requirements-dev.txt
 cp .env.example .env
 ```
 
-Fill three values in `.env`:
+Fill these in `.env` — the first three are required:
 
 | Variable | How to get it |
 |---|---|
@@ -160,6 +160,7 @@ docs                         architecture, database design, security
 - `docs/architecture.md` — layers, request path, decisions; each section marked built or planned
 - `docs/database-design.md` — the 15 tables, 11 of them built
 - `docs/security.md` — every security decision, its test, and the gaps
+- `docs/demo-script.md` — the eight-minute walkthrough, with the accounts and the recovery steps
 
 ## Limitations
 
