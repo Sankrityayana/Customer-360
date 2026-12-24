@@ -4,6 +4,7 @@ Alembic and the seed script both build the schema from Base.metadata, so both mu
 table. Importing them individually meant a new model could be silently missing from a reset.
 """
 
+from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.case import Case
 from app.models.case_history import CaseHistory
 from app.models.case_message import CaseMessage

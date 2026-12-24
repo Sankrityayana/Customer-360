@@ -298,22 +298,32 @@ def test_no_secret_was_ever_committed():
         assert len(set(match.group(0))) <= 2, "a 48+ character hex string is in the history"
 
 
-def test_every_agent_route_checks_the_role():
-    # The router-level dependency is a second layer; a route added without either would be
-    # open to any signed-in customer, and nothing would notice.
+@pytest.mark.parametrize(
+    ("module", "marker"),
+    [
+        ("agent.py", "AGENT"),
+        ("admin.py", "ADMIN"),
+        ("customers.py", "current_user"),
+        ("cases.py", "current_user"),
+    ],
+)
+def test_every_privileged_route_checks_the_role(module, marker):
+    # A route added without a role check would be open to any signed-in customer, and the
+    # behavioural tests only cover the routes that already exist.
     import re
 
-    source = (ROOT / "backend/app/api/agent.py").read_text()
+    source = (ROOT / f"backend/app/api/{module}").read_text()
     router_gated = "dependencies=[Depends(require_roles(" in source
 
     blocks = re.split(r"@router\.(?:get|post|patch)\(", source)[1:]
     ungated = []
     for block in blocks:
-        signature = block.split("def ", 1)[0]
-        if "AGENT" not in signature and not router_gated:
-            ungated.append(signature.strip().split("\n")[0][:40])
+        # Decorator and parameter list: the gate can sit in either.
+        header = block.split("):", 1)[0]
+        if marker not in header and not router_gated:
+            ungated.append(header.strip().split("\n")[0][:40])
 
-    assert not ungated, f"agent routes without a role check: {ungated}"
+    assert not ungated, f"{module} routes without a role check: {ungated}"
 
 
 def test_the_migration_and_seed_commands_do_not_need_pythonpath():

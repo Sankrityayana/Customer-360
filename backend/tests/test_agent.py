@@ -360,8 +360,11 @@ def test_the_shell_links_the_agent_portal_for_staff():
 
     shell = (Path(__file__).resolve().parents[2] / "frontend/components/AppShell.tsx").read_text()
 
-    assert "/agent" in shell
-    assert "STAFF_ROLES" in shell
+    assert 'href: "/agent"' in shell
+    assert 'href: "/admin"' in shell, "the admin portal needs a way in too"
+    assert "STAFF_ROLES" in shell and "ADMIN_ROLES" in shell
+    # Staff must not fall through to the customer links: those routes 404 for them.
+    assert "CUSTOMER_LINKS]" not in shell
 
 
 def test_a_staff_account_has_no_customer_profile(client, session, actors):
@@ -372,16 +375,6 @@ def test_a_staff_account_has_no_customer_profile(client, session, actors):
     assert client.get("/api/v1/customers/me").status_code == 404
     assert client.get("/api/v1/customers/me/transactions").status_code == 404
     assert client.get("/api/v1/cases").status_code == 404
-
-
-def test_the_shell_shows_staff_only_the_agent_link():
-    from pathlib import Path
-
-    shell = (Path(__file__).resolve().parents[2] / "frontend/components/AppShell.tsx").read_text()
-
-    # The staff branch must not fall through to the customer links.
-    assert '? [{ href: "/agent", label: "Agent queue" }]' in shell
-    assert "CUSTOMER_LINKS]" not in shell
 
 
 def test_the_seed_gives_every_screen_something_to_show(session):

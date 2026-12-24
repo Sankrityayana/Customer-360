@@ -14,6 +14,7 @@ const CUSTOMER_LINKS = [
 ];
 
 const STAFF_ROLES = ["AGENT", "SUPERVISOR", "ADMIN"];
+const ADMIN_ROLES = ["ADMIN"];
 
 function Mark() {
   return (
@@ -74,7 +75,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <nav aria-label="Main" className="flex flex-wrap gap-x-1 text-sm">
               {/* Staff have no customer profile, so the customer links would all 404. */}
               {(STAFF_ROLES.includes(session.role)
-                ? [{ href: "/agent", label: "Agent queue" }]
+                ? [
+                    { href: "/agent", label: "Agent queue" },
+                    ...(ADMIN_ROLES.includes(session.role)
+                      ? [{ href: "/admin", label: "Admin" }]
+                      : []),
+                  ]
                 : CUSTOMER_LINKS
               ).map((link) => {
                 const active = pathname === link.href || pathname.startsWith(`${link.href}/`);

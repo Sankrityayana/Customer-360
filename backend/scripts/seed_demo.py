@@ -76,6 +76,7 @@ def _amount_for(merchant: str, rng: random.Random) -> Decimal:
 STAFF = [
     ("agent@example.com", "AGENT"),
     ("supervisor@example.com", "SUPERVISOR"),
+    ("admin@example.com", "ADMIN"),
 ]
 
 
@@ -267,7 +268,7 @@ def main() -> None:
             session.query(User)
             .filter(
                 User.role_id.in_(
-                    session.query(Role.id).filter(Role.name.in_(["AGENT", "SUPERVISOR"]))
+                    session.query(Role.id).filter(Role.name.in_(["AGENT", "SUPERVISOR", "ADMIN"]))
                 )
             )
             .count()

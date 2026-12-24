@@ -7,7 +7,7 @@ assigns and approves; every state change is recorded.
 Independent educational project. Not affiliated with any financial institution, and it never
 touches real accounts, cards or payments.
 
-**Status:** phase 6 of 9 — customer and agent portals complete. Nothing is deployed yet.
+**Status:** phase 8 of 9 — customer, agent and admin portals complete. Nothing is deployed yet.
 
 ## What works today
 
@@ -30,6 +30,7 @@ touches real accounts, cards or payments.
 |---|---|---|---|
 | Customer | account holder | profile, transactions, raise and track a case | **built** |
 | Agent | support | queue, claim, transition, internal notes | **built** |
+| Admin | admin | users, roles, activate/deactivate, audit log | **built** |
 | Supervisor | team lead | assign, escalate, approve, workload | phase 7 |
 | Admin | operations | users, roles, audit log | phase 8 |
 
@@ -110,6 +111,7 @@ Staff accounts, for the agent portal:
 |---|---|---|
 | `agent@example.com` | `demo-password-123` | AGENT |
 | `supervisor@example.com` | `demo-password-123` | SUPERVISOR |
+| `admin@example.com` | `demo-password-123` | ADMIN |
 
 Merchants, amounts and dates are shaped to look like a real card statement: weighted merchant
 mix, amounts with pence, six months of activity, a small share of pending and reversed rows.
