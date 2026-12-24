@@ -7,7 +7,7 @@ assigns and approves; every state change is recorded.
 Independent educational project. Not affiliated with any financial institution, and it never
 touches real accounts, cards or payments.
 
-**Status:** phase 8 of 9 — customer, agent and admin portals complete. Nothing is deployed yet.
+**Status:** phase 8 of 9 — customer, agent and admin portals complete. Deployment is configured but not yet run: see `docs/deployment.md`.
 
 ## What works today
 
@@ -155,7 +155,7 @@ docs                         architecture, database design, security
 
 ## Limitations
 
-- Nothing is deployed. No Vercel, no Render, no production configuration
+- Deployment is configured in `render.yaml` and `docs/deployment.md` but has not been run yet
 - No rate limiting or account lockout yet — a password can be guessed without limit
 - Nothing has been exercised at mobile width
 - The agent, supervisor and admin portals do not exist yet

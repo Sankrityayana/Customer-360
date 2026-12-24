@@ -1,0 +1,31 @@
+# Render blueprint for the API. The frontend goes on Vercel; see docs/deployment.md.
+services:
+  - type: web
+    name: customer360-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    # --app-dir rather than PYTHONPATH: the backend directory is importable as "alembic" too,
+    # and putting it on the path shadows the real package.
+    startCommand: python -m uvicorn app.main:app_factory --factory --app-dir backend --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      # Vercel sits in front of Render, so the client address is two entries back in
+      # X-Forwarded-For. One would key the rate limit on Vercel's address for every user.
+      - key: TRUSTED_PROXY_HOPS
+        value: "2"
+      - key: PYTHON_VERSION
+        value: "3.12"
+      # Set in the dashboard, not here: the values are secrets or depend on the Vercel URL.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PROXY_SECRET
+        sync: false

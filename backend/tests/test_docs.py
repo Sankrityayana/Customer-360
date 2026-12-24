@@ -419,3 +419,22 @@ def test_an_unrecoverable_session_sends_the_user_to_sign_in():
     assert "onSessionExpired" in api, "the client must signal an unrecoverable session"
     assert "sessionExpired?.()" in api
     assert 'onSessionExpired(() => router.push("/login"))' in shell
+
+
+def test_the_render_blueprint_matches_how_we_run_the_api():
+    # A start command that drifts from the documented one is a deployment that fails on the
+    # first request, long after the tests passed.
+    import yaml
+
+    blueprint = yaml.safe_load((ROOT / "render.yaml").read_text())
+    service = blueprint["services"][0]
+
+    assert "--app-dir backend" in service["startCommand"]
+    assert "--factory" in service["startCommand"]
+    assert service["healthCheckPath"] == "/api/v1/health"
+    assert "backend/requirements.txt" in service["buildCommand"]
+
+    keys = {item["key"] for item in service["envVars"]}
+    assert {"DATABASE_URL", "JWT_SECRET", "CORS_ORIGINS", "PROXY_SECRET"} <= keys
+    hops = next(item for item in service["envVars"] if item["key"] == "TRUSTED_PROXY_HOPS")
+    assert hops["value"] == "2", "Vercel sits in front of Render"
