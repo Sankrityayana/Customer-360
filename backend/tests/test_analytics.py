@@ -298,3 +298,16 @@ def test_the_seeded_demo_shows_a_real_resolution_time(session):
 
     assert resolution["count"] >= 1
     assert resolution["median_hours"] > 0
+
+
+def test_the_volume_queries_bind_a_date_not_a_string():
+    # Postgres has no date >= text operator; the string comparison SQLite accepts raised
+    # ProgrammingError in production, so the analytics page returned 500.
+    from datetime import date
+
+    from app.services.analytics import _closed_since, _created_since
+
+    for statement in (_created_since(date(2026, 12, 11)), _closed_since(date(2026, 12, 11))):
+        values = list(statement.compile().params.values())
+        assert values, "the query has a bound parameter"
+        assert all(isinstance(value, date) for value in values), values

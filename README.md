@@ -132,6 +132,10 @@ ruff check backend && ruff format --check backend
 cd frontend && npm test && npx tsc --noEmit && npm run lint && npm run build
 ```
 
+Most tests run on SQLite. `test_postgres_analytics.py` starts a bundled Postgres (`pgserver`,
+a dev requirement) and runs the analytics queries there: SQLite accepts comparisons Postgres
+rejects, and one such comparison returned a 500 in production while every SQLite test passed.
+
 Every security claim in `docs/security.md` names the test that would fail if it regressed, and
 a test asserts that every document referenced in the code exists.
 

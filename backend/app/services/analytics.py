@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -111,24 +111,30 @@ def _by_day(rows) -> dict[str, int]:
     return {str(day)[:10]: count for day, count in rows}
 
 
+def _created_since(start: date):
+    return (
+        select(func.date(Case.created_at), func.count())
+        .where(func.date(Case.created_at) >= start)
+        .group_by(func.date(Case.created_at))
+    )
+
+
+def _closed_since(start: date):
+    return (
+        select(func.date(Case.closed_at), func.count())
+        .where(Case.closed_at.is_not(None), func.date(Case.closed_at) >= start)
+        .group_by(func.date(Case.closed_at))
+    )
+
+
 def _volume(session: Session, now: datetime) -> list[dict]:
     start = (now - timedelta(days=VOLUME_DAYS - 1)).date()
+    # The bound value is a date, not an ISO string: Postgres has no date >= text operator, so
+    # the string comparison that SQLite accepts raises ProgrammingError in production.
     # Postgres returns datetime.date and SQLite returns a string; the day is looked up as a
     # string, so the keys are normalised or every day would read zero in production.
-    created = _by_day(
-        session.execute(
-            select(func.date(Case.created_at), func.count())
-            .where(func.date(Case.created_at) >= start.isoformat())
-            .group_by(func.date(Case.created_at))
-        ).all()
-    )
-    closed = _by_day(
-        session.execute(
-            select(func.date(Case.closed_at), func.count())
-            .where(Case.closed_at.is_not(None), func.date(Case.closed_at) >= start.isoformat())
-            .group_by(func.date(Case.closed_at))
-        ).all()
-    )
+    created = _by_day(session.execute(_created_since(start)).all())
+    closed = _by_day(session.execute(_closed_since(start)).all())
 
     days = []
     for offset in range(VOLUME_DAYS):
