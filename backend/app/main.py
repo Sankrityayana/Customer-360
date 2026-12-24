@@ -1,13 +1,18 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import agent, auth, cases, customers, health
 from app.core.errors import install_error_handlers
+from app.core.proxy import require_proxy_secret
 from app.core.settings import Settings
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    app = FastAPI(title="Customer 360", version="0.1.0")
+    app = FastAPI(
+        title="Customer 360",
+        version="0.1.0",
+        dependencies=[Depends(require_proxy_secret)],
+    )
 
     if settings is not None:
         # Cookies are first-party because the frontend proxies /api to this service, so the

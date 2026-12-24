@@ -418,3 +418,180 @@ def test_the_session_cookies_outlive_the_browser_session(client):
     for name in ("access_token", "refresh_token", "csrf_token"):
         line = _cookie_line(response, name)
         assert "Max-Age=" in line, f"{name} has no Max-Age and dies with the browser"
+
+
+def test_repeated_failed_logins_are_rate_limited(client):
+    # A password must not be guessable at network speed.
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    register(client)
+
+    responses = [login(client, password="wrong-password") for _ in range(6)]
+
+    assert [r.status_code for r in responses[:5]] == [401] * 5
+    assert responses[5].status_code == 429
+    assert responses[5].json()["error"]["code"] == "RATE_LIMITED"
+    limiter.reset()
+
+
+def test_a_successful_login_clears_the_failure_budget(client):
+    # Four typos then the right password must not lock a real user out.
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    register(client)
+    for _ in range(4):
+        login(client, password="wrong-password")
+
+    assert login(client).status_code == 200
+    # Two failures after the success: with a cleared budget both are 401, without one the
+    # second would be the sixth failure and hit the limit.
+    assert login(client, password="wrong-password").status_code == 401
+    assert login(client, password="wrong-password").status_code == 401
+    limiter.reset()
+
+
+def test_the_limit_is_per_account_not_global(client):
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    register(client, email="a@example.com")
+    register(client, email="b@example.com")
+    for _ in range(5):
+        login(client, email="a@example.com", password="wrong-password")
+
+    assert login(client, email="a@example.com", password="wrong-password").status_code == 429
+    assert login(client, email="b@example.com", password="wrong-password").status_code == 401
+    limiter.reset()
+
+
+def test_reset_requests_are_rate_limited(client):
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    register(client)
+
+    statuses = [
+        client.post(
+            "/api/v1/auth/password-reset/request",
+            json={"email": "a@example.com"},
+            headers=csrf(client),
+        ).status_code
+        for _ in range(6)
+    ]
+
+    assert statuses[:5] == [200] * 5
+    assert statuses[5] == 429
+    limiter.reset()
+
+
+def test_failures_spread_across_accounts_still_hit_an_address_limit(client):
+    # Per-account limits do nothing against one password tried on many emails.
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    for index in range(5):
+        register(client, email=f"target{index}@example.com")
+
+    for index in range(4):
+        for _ in range(5):
+            login(client, email=f"target{index}@example.com", password="wrong-password")
+
+    # 20 failures from one address; a fresh account is now refused before the password is read.
+    response = login(client, email="target4@example.com", password="wrong-password")
+    assert response.status_code == 429
+    limiter.reset()
+
+
+def test_the_address_limit_uses_the_forwarded_header_not_the_peer(client):
+    # Behind a proxy every caller shares the peer address; keying on it would let one attacker
+    # lock everybody out. Nothing else asserted which address the limit is keyed on.
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    for index in range(5):
+        register(client, email=f"spray{index}@example.com")
+
+    attacker = {"X-Forwarded-For": "1.2.3.4"}
+    for index in range(4):
+        for _ in range(5):
+            client.post(
+                "/api/v1/auth/login",
+                json={"email": f"spray{index}@example.com", "password": "wrong-password"},
+                headers={**csrf(client), **attacker},
+            )
+
+    blocked = client.post(
+        "/api/v1/auth/login",
+        json={"email": "spray4@example.com", "password": "wrong-password"},
+        headers={**csrf(client), **attacker},
+    )
+    assert blocked.status_code == 429
+
+    other = client.post(
+        "/api/v1/auth/login",
+        json={"email": "spray4@example.com", "password": "wrong-password"},
+        headers={**csrf(client), "X-Forwarded-For": "9.9.9.9"},
+    )
+    assert other.status_code == 401, "a different address must have its own budget"
+    limiter.reset()
+
+
+def test_reset_requests_from_one_address_are_capped_across_accounts(client):
+    # Keyed by email alone, one address could send five per email to any number of emails.
+    limiter_reset = __import__("app.core.ratelimit", fromlist=["limiter"]).limiter
+    limiter_reset.reset()
+    for index in range(5):
+        register(client, email=f"reset{index}@example.com")
+
+    headers = {"X-Forwarded-For": "1.2.3.4"}
+    for index in range(4):
+        for _ in range(5):
+            client.post(
+                "/api/v1/auth/password-reset/request",
+                json={"email": f"reset{index}@example.com"},
+                headers={**csrf(client), **headers},
+            )
+
+    blocked = client.post(
+        "/api/v1/auth/password-reset/request",
+        json={"email": "reset4@example.com"},
+        headers={**csrf(client), **headers},
+    )
+    assert blocked.status_code == 429
+
+    other = client.post(
+        "/api/v1/auth/password-reset/request",
+        json={"email": "reset4@example.com"},
+        headers={**csrf(client), "X-Forwarded-For": "9.9.9.9"},
+    )
+    assert other.status_code == 200, "another address must have its own budget"
+
+
+def test_registration_is_rate_limited_per_address(client):
+    # Argon2 is memory-hard by design, so an unmetered register endpoint exhausts the instance.
+    from app.core.ratelimit import limiter
+
+    limiter.reset()
+    headers = {"X-Forwarded-For": "1.2.3.4"}
+
+    statuses = [
+        client.post(
+            "/api/v1/auth/register",
+            json={"email": f"signup{index}@example.com", "password": "a-long-password-1"},
+            headers={**csrf(client), **headers},
+        ).status_code
+        for index in range(11)
+    ]
+
+    assert statuses[:10] == [201] * 10
+    assert statuses[10] == 429
+
+    other = client.post(
+        "/api/v1/auth/register",
+        json={"email": "another@example.com", "password": "a-long-password-1"},
+        headers={**csrf(client), "X-Forwarded-For": "9.9.9.9"},
+    )
+    assert other.status_code == 201, "another address must have its own budget"
+    limiter.reset()

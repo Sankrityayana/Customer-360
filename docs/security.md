@@ -61,11 +61,57 @@ disclosure.
 | a replayed idempotency key returns the original response | `test_an_idempotency_key_returns_the_original_case` |
 | the same key with a different body is a conflict | `test_the_same_key_with_a_different_body_is_a_conflict` |
 
+## Rate limiting
+
+| Endpoint | Budget | Window | Key |
+|---|---|---|---|
+| `POST /auth/register` | 10 sign-ups | 1 hour | the calling address |
+| `POST /auth/login` | 5 failures | 5 minutes | the email being tried |
+| `POST /auth/login` | 20 failures | 5 minutes | the calling address |
+| `POST /auth/password-reset/request` | 5 requests | 1 hour | the email being tried |
+| `POST /auth/password-reset/request` | 20 requests | 1 hour | the calling address |
+
+Only failed sign-ins count, and a success clears the budget, so a typo costs one attempt rather
+than locking a real user out for five minutes. A rejected attempt is not recorded, so hammering
+the endpoint cannot extend the lockout for ever.
+
+| Claim | Test |
+|---|---|
+| six wrong passwords give 429 | `test_repeated_failed_logins_are_rate_limited` |
+| a correct password clears the budget | `test_a_successful_login_clears_the_failure_budget` |
+| one account being attacked does not lock another | `test_the_limit_is_per_account_not_global` |
+| reset requests are capped | `test_reset_requests_are_rate_limited` |
+| the window expires | `test_the_window_counts_events_inside_it` |
+| one password tried across many accounts is capped | `test_failures_spread_across_accounts_still_hit_an_address_limit` |
+| reset requests from one address are capped | `test_reset_requests_from_one_address_are_capped_across_accounts` |
+| sign-ups from one address are capped | `test_registration_is_rate_limited_per_address` |
+
+The address comes from `X-Forwarded-For`, counting back `TRUSTED_PROXY_HOPS` entries: 1 behind
+the Next dev server, **2 in production (Vercel -> Render)**. Using the peer address instead
+would give every caller the proxy's address and turn a per-caller budget into one shared one,
+so one attacker could lock everybody out.
+
+**The header is only as trustworthy as the route to the API.** The Render service has its own
+public URL, so a direct caller could send `X-Forwarded-For: <anything>` and get a fresh budget
+per request. That is closed by `PROXY_SECRET`: when it is set the API refuses any request
+without the matching `X-Proxy-Secret`, which only the frontend's middleware adds. Health stays
+open so uptime checks keep working.
+
+| Claim | Test |
+|---|---|
+| a direct caller is refused | `test_a_direct_caller_without_the_secret_is_refused` |
+| the frontend header is accepted | `test_the_frontend_header_is_accepted` |
+| a wrong secret is refused | `test_a_wrong_secret_is_refused` |
+| health answers without it | `test_health_still_answers_without_the_secret` |
+| unset means off, for local work | `test_the_check_is_off_when_no_secret_is_set` |
+
+The secret is a shared static value: rotate it by changing it in both places at once.
+
 ## Not implemented — stated plainly
 
 | Gap | Consequence | Where it is planned |
 |---|---|---|
-| **No rate limiting or account lockout** | a password can be guessed without limit; the reset endpoint can be spammed | phase 8 |
+| **Rate limiting is per process** | the limiter is in memory, so two API instances each get their own budget; a shared store is the fix if the API ever runs more than one worker | noted, not scheduled |
 | **No email delivery** | reset tokens are returned in the response outside production and must be copied by hand | phase 8 |
 | **No audit log of admin actions** | who changed a role is not recorded | phase 8 |
 | **No attachment scanning** | file uploads do not exist yet; when they do, type and size limits are needed | phase 7 |

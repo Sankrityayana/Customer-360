@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(min_length=1)
     app_env: str = "development"
     access_token_minutes: int = 15
+    # How many proxies sit in front of the API: 1 for the Next dev server, 2 for Vercel -> Render.
+    trusted_proxy_hops: int = 1
+    # Set in production: the frontend adds it, so a direct caller cannot forge X-Forwarded-For.
+    proxy_secret: str | None = None
     refresh_token_days: int = 14
 
     @model_validator(mode="after")

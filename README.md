@@ -65,6 +65,7 @@ Fill three values in `.env`:
 | `DATABASE_URL` | Supabase, pooler port 6543, prefixed `postgresql+psycopg://` |
 | `DATABASE_URL_DIRECT` | the same, port 5432 — migrations use this one |
 | `JWT_SECRET` | `openssl rand -hex 32` |
+| `PROXY_SECRET` | optional; set it in production so only the frontend can reach the API |
 
 Then, from the repository root:
 
