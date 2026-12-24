@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, agent, auth, cases, customers, health
+from app.api import admin, agent, analytics, auth, cases, customers, health
 from app.core.errors import install_error_handlers
 from app.core.proxy import require_proxy_secret
 from app.core.settings import Settings
@@ -32,6 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cases.router, prefix="/api/v1")
     app.include_router(agent.router, prefix="/api/v1")
     app.include_router(admin.router, prefix="/api/v1")
+    app.include_router(analytics.router, prefix="/api/v1")
     return app
 
 

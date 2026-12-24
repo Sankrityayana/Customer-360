@@ -15,6 +15,7 @@ const CUSTOMER_LINKS = [
 
 const STAFF_ROLES = ["AGENT", "SUPERVISOR", "ADMIN"];
 const ADMIN_ROLES = ["ADMIN"];
+const SUPERVISOR_ROLES = ["SUPERVISOR", "ADMIN"];
 
 function Mark() {
   return (
@@ -77,6 +78,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {(STAFF_ROLES.includes(session.role)
                 ? [
                     { href: "/agent", label: "Agent queue" },
+                    ...(SUPERVISOR_ROLES.includes(session.role)
+                      ? [{ href: "/analytics", label: "Analytics" }]
+                      : []),
                     ...(ADMIN_ROLES.includes(session.role)
                       ? [{ href: "/admin", label: "Admin" }]
                       : []),

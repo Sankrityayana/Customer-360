@@ -3,7 +3,7 @@
 PostgreSQL, UUID primary keys throughout. 15 tables: the 13 the specification lists, plus two
 without which a stated requirement has nowhere to store its state.
 
-**Built so far: 9 of 15.** Migrations `0001` to `0004`. The table list below marks each one, so
+**Built so far: 11 of 15.** Migrations `0001` to `0006`. The table list below marks each one, so
 a reader can tell what exists from what is designed.
 
 | Migration | Tables |
@@ -12,7 +12,9 @@ a reader can tell what exists from what is designed.
 | `0002_auth_tables` | users, refresh_tokens, password_reset_tokens |
 | `0003_customers_transactions` | customers, transactions |
 | `0004_cases` | cases, case_history, idempotency_records |
-| not yet | case_messages, case_attachments, notifications, audit_logs, and two reporting tables |
+| `0005_case_messages` | case_messages |
+| `0006_audit_log` | audit_log |
+| not yet | case_attachments, notifications, and two reporting tables |
 
 ## Why 15 and not 13
 
@@ -39,7 +41,7 @@ roles 1--N users 1--0..1 customers
 
 users 1--N cases (assigned_agent_id)
 users 1--N case_messages (sender_id)
-users 1--N audit_logs (actor_id)
+users 1--N audit_log (actor_id)
 users 1--N refresh_tokens
 users 1--N password_reset_tokens
 users 1--N idempotency_records
@@ -58,7 +60,7 @@ users 1--N idempotency_records
 | `case_messages` | customer-visible and internal | FK `case_id`, `visibility` |
 | `case_attachments` | metadata only | FK `case_id`, `storage_key` |
 | `notifications` | in-app events | FK `user_id` |
-| `audit_logs` | append-only operations | FK `actor_id` nullable |
+| `audit_log` | append-only operations | FK `actor_id` nullable |
 | `idempotency_records` | replay protection | unique `(user_id, idempotency_key)` |
 | `refresh_tokens` | rotation and revocation | unique `token_hash` |
 | `password_reset_tokens` | single-use reset | unique `token_hash` |
@@ -70,7 +72,7 @@ Named by the spec: `users.email`, `transactions.customer_id`, `transactions.tran
 `case_history.case_id`, `case_messages.case_id`.
 
 Added because a query needs them: `refresh_tokens.token_hash`, `password_reset_tokens.token_hash`,
-`notifications.user_id`, `audit_logs.created_at`.
+`notifications.user_id`, `audit_log.created_at`.
 
 ## Rules enforced in the database, not only in code
 

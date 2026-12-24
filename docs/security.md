@@ -109,14 +109,16 @@ The secret is a shared static value: rotate it by changing it in both places at 
 
 ## Not implemented — stated plainly
 
+The audit log records role changes and activations; case actions live in `case_history`, not
+here, which is why that gap row is gone rather than replaced.
+
 | Gap | Consequence | Where it is planned |
 |---|---|---|
 | **Rate limiting is per process** | the limiter is in memory, so two API instances each get their own budget; a shared store is the fix if the API ever runs more than one worker | noted, not scheduled |
-| **No email delivery** | reset tokens are returned in the response outside production and must be copied by hand | phase 8 |
-| **No audit log of admin actions** | who changed a role is not recorded | phase 8 |
-| **No attachment scanning** | file uploads do not exist yet; when they do, type and size limits are needed | phase 7 |
-| **No CSP or security headers** | the app relies on React's escaping for XSS defence | phase 8 |
-| **Secrets are development values** | the tokens in `.env` were generated for a demo database and must be rotated before any public deploy | before deploy |
+| **No email delivery** | reset tokens are returned in the response outside production and must be copied by hand | not scheduled |
+| **No attachment scanning** | file uploads do not exist yet; when they do, type and size limits are needed | not scheduled |
+| **No CSP or security headers** | the app relies on React's escaping for XSS defence | not scheduled |
+| **The local `.env` holds development values** | production runs on freshly generated `JWT_SECRET` and `PROXY_SECRET` set in Render; the local ones must not be reused if the API is ever pointed at the production database | noted |
 
 ## Secrets
 

@@ -7,7 +7,7 @@ assigns and approves; every state change is recorded.
 Independent educational project. Not affiliated with any financial institution, and it never
 touches real accounts, cards or payments.
 
-**Status:** phase 8 of 9 — customer, agent and admin portals complete. Deployment is configured but not yet run: see `docs/deployment.md`.
+**Status:** phase 9 of 9 — all four portals built, supervisor analytics included, deployed on Vercel (frontend) and Render (API); see `docs/deployment.md`.
 
 ## What works today
 
@@ -18,11 +18,16 @@ touches real accounts, cards or payments.
 | Transactions | list, search, status filter, pagination, detail; ownership enforced |
 | Cases | raise a dispute or service request, list, detail, full history timeline |
 | Idempotency | a retried submission returns the original case, not a second one |
+| Agent portal | queue, conditional claim, status moves, customer replies and internal notes |
+| Admin portal | user list and search, role change, activate/deactivate, audit log |
+| Supervisor analytics | cases by status, workload per agent, median and p90 resolution time, 14-day volume |
+| Rate limiting | per account and per address on login, registration and password reset |
+| Deployment | Render for the API, Vercel for the frontend, `PROXY_SECRET` between them |
 | UI | app shell with navigation, light palette, status badges, empty and error states |
 | Seed data | deterministic synthetic customers, merchants, amounts and dates |
 | CI | ruff, migration compile, pytest, `tsc --noEmit`, eslint, `next build`, CSS check |
 
-**10 of 15 tables, 24 endpoints, 12 pages.**
+**11 of 15 tables, 29 endpoints, 15 pages.**
 
 ## What it will do
 
@@ -31,8 +36,7 @@ touches real accounts, cards or payments.
 | Customer | account holder | profile, transactions, raise and track a case | **built** |
 | Agent | support | queue, claim, transition, internal notes | **built** |
 | Admin | admin | users, roles, activate/deactivate, audit log | **built** |
-| Supervisor | team lead | assign, escalate, approve, workload | phase 7 |
-| Admin | operations | users, roles, audit log | phase 8 |
+| Supervisor | team lead | workload analytics (**built**); assign and approve — not built |
 
 ## What it will not do
 
@@ -47,7 +51,7 @@ touches real accounts, cards or payments.
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 |
-| Database | PostgreSQL (Supabase), attachments in Supabase Storage (phase 7) |
+| Database | PostgreSQL (Supabase); attachments would go in Supabase Storage — not built |
 | Frontend | Next.js, TypeScript strict, Tailwind |
 | Tests | pytest, HTTPX |
 | CI | GitHub Actions |
@@ -150,12 +154,12 @@ docs                         architecture, database design, security
 ## Documentation
 
 - `docs/architecture.md` — layers, request path, decisions; each section marked built or planned
-- `docs/database-design.md` — the 15 tables, 9 of them built
+- `docs/database-design.md` — the 15 tables, 11 of them built
 - `docs/security.md` — every security decision, its test, and the gaps
 
 ## Limitations
 
-- Deployment is configured in `render.yaml` and `docs/deployment.md` but has not been run yet
-- No rate limiting or account lockout yet — a password can be guessed without limit
+- Deployment is live on the free tiers, so the API sleeps when idle and the first request can take a minute
+- Rate limiting is per process, so two API workers would each get their own budget
+- Attachments and notifications are designed but not built
 - Nothing has been exercised at mobile width
-- The agent, supervisor and admin portals do not exist yet

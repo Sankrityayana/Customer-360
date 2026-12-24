@@ -298,32 +298,43 @@ def test_no_secret_was_ever_committed():
         assert len(set(match.group(0))) <= 2, "a 48+ character hex string is in the history"
 
 
-@pytest.mark.parametrize(
-    ("module", "marker"),
-    [
-        ("agent.py", "AGENT"),
-        ("admin.py", "ADMIN"),
-        ("customers.py", "current_user"),
-        ("cases.py", "current_user"),
-    ],
+# Discovered, not listed: a hand-written list is how the analytics router was missed.
+GATED_ROUTERS = sorted(
+    path.name
+    for path in (ROOT / "backend/app/api").glob("*.py")
+    # auth.py serves sign-in and the CSRF bootstrap; health.py is open on purpose.
+    if path.name not in {"__init__.py", "auth.py", "health.py"}
 )
-def test_every_privileged_route_checks_the_role(module, marker):
-    # A route added without a role check would be open to any signed-in customer, and the
+GATES = ("current_user", "require_roles", "ADMIN", "AGENT", "SUPERVISOR")
+
+
+@pytest.mark.parametrize("module", GATED_ROUTERS)
+def test_every_privileged_route_checks_the_role(module):
+    # A route added without a check would be open to any signed-in customer, and the
     # behavioural tests only cover the routes that already exist.
     import re
 
     source = (ROOT / f"backend/app/api/{module}").read_text()
     router_gated = "dependencies=[Depends(require_roles(" in source
+    # A guard assigned to a name, such as VIEWER = require_roles(...), counts as a gate.
+    aliases = re.findall(r"^(\w+)\s*=\s*require_roles\(", source, re.MULTILINE)
+    gates = GATES + tuple(aliases)
 
     blocks = re.split(r"@router\.(?:get|post|patch)\(", source)[1:]
     ungated = []
     for block in blocks:
         # Decorator and parameter list: the gate can sit in either.
         header = block.split("):", 1)[0]
-        if marker not in header and not router_gated:
+        if not any(gate in header for gate in gates) and not router_gated:
             ungated.append(header.strip().split("\n")[0][:40])
 
-    assert not ungated, f"{module} routes without a role check: {ungated}"
+    assert not ungated, f"{module} routes without an auth check: {ungated}"
+
+
+def test_the_router_list_is_not_empty():
+    # A glob that silently matched nothing would make the test above pass for ever.
+    assert "analytics.py" in GATED_ROUTERS
+    assert "agent.py" in GATED_ROUTERS
 
 
 def test_the_migration_and_seed_commands_do_not_need_pythonpath():
@@ -400,7 +411,10 @@ def test_no_page_renders_a_raw_enum_value():
         text = path.read_text()
         for field in ("status", "category", "case_type", "priority", "kind", "action"):
             printed = len(re.findall(rf"\{{\s*\w+\.{field}\s*\}}", text))
-            as_attribute = len(re.findall(rf"{field}=\{{\s*\w+\.{field}\s*\}}", text))
+            # A React key is not text on the screen, so it must not count as rendering.
+            as_attribute = len(re.findall(rf"{field}=\{{\s*\w+\.{field}\s*\}}", text)) + len(
+                re.findall(rf"key=\{{\s*\w+\.{field}\s*\}}", text)
+            )
             if printed > as_attribute:
                 offenders.append(f"{path.name}: {field}")
 
@@ -442,3 +456,40 @@ def test_the_render_blueprint_matches_how_we_run_the_api():
     assert "CORS_ORIGINS" not in keys
     hops = next(item for item in service["envVars"] if item["key"] == "TRUSTED_PROXY_HOPS")
     assert hops["value"] == "2", "Vercel sits in front of Render"
+
+
+def test_the_readme_counts_match_the_code():
+    # The summary line said 10 tables, 24 endpoints and 12 pages long after all three had grown.
+    import re
+
+    models = ROOT / "backend/app/models"
+    tables = len(re.findall(r"__tablename__", "".join(p.read_text() for p in models.glob("*.py"))))
+    endpoints = len(
+        re.findall(
+            r"^@router\.(?:get|post|patch|put|delete)\(",
+            "".join(p.read_text() for p in (ROOT / "backend/app/api").glob("*.py")),
+            re.MULTILINE,
+        )
+    )
+    pages = len(list((ROOT / "frontend/app").glob("**/page.tsx")))
+
+    readme = (ROOT / "README.md").read_text()
+    assert f"{tables} of 15 tables, {endpoints} endpoints, {pages} pages" in readme, (
+        f"README says something else; the code has {tables}, {endpoints}, {pages}"
+    )
+
+
+def test_the_database_doc_lists_every_migration_that_exists():
+    # It still said "9 of 15, migrations 0001 to 0004" after 0005 and 0006 had shipped.
+    import re
+
+    versions = sorted(
+        p.name[:4] for p in (ROOT / "backend/alembic/versions").glob("*.py") if p.name[:4].isdigit()
+    )
+    models = ROOT / "backend/app/models"
+    tables = len(re.findall(r"__tablename__", "".join(p.read_text() for p in models.glob("*.py"))))
+
+    doc = (ROOT / "docs/database-design.md").read_text()
+
+    assert f"Migrations `0001` to `{versions[-1]}`" in doc, f"last migration is {versions[-1]}"
+    assert f"Built so far: {tables} of 15" in doc, f"{tables} tables exist"

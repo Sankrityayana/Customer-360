@@ -168,9 +168,14 @@ def build_cases(session: Session, profiles: list[Customer]) -> None:
     if existing:
         return
 
+    now = datetime.now(UTC)
+
     for offset, (status, category, priority, needs_transaction, profile_index) in enumerate(
         CASE_PLAN
     ):
+        # Spread the cases over the last two days and give the resolved one a real gap: created
+        # and resolved in the same instant makes the dashboard report a median of 0.0 h.
+        created_at = now - timedelta(hours=6 * (len(CASE_PLAN) - offset))
         profile = profiles[profile_index % len(profiles)]
         transaction = (
             session.query(Transaction)
@@ -190,6 +195,7 @@ def build_cases(session: Session, profiles: list[Customer]) -> None:
             description=DESCRIPTIONS[offset % len(DESCRIPTIONS)],
             status=status,
             priority=priority,
+            created_at=created_at,
         )
         session.add(case)
         session.flush()
@@ -202,6 +208,7 @@ def build_cases(session: Session, profiles: list[Customer]) -> None:
                 old_status=None,
                 new_status="SUBMITTED",
                 action="CREATED",
+                created_at=created_at,
             )
         )
         if status != "SUBMITTED":
@@ -212,6 +219,7 @@ def build_cases(session: Session, profiles: list[Customer]) -> None:
                     old_status="SUBMITTED",
                     new_status=status,
                     action=f"STATUS_{status}",
+                    created_at=created_at + timedelta(hours=3),
                 )
             )
         if status in {"UNDER_REVIEW", "RESOLVED"}:
