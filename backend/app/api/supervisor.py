@@ -19,7 +19,7 @@ router = APIRouter(
 SUPERVISOR = Depends(require_roles("SUPERVISOR", "ADMIN"))
 
 
-def _case(row) -> dict:
+def _case(row, emails: dict | None = None) -> dict:
     return {
         "id": str(row.id),
         "case_reference": row.case_reference,
@@ -28,6 +28,7 @@ def _case(row) -> dict:
         "status": row.status,
         "priority": row.priority,
         "assigned_agent_id": str(row.assigned_agent_id) if row.assigned_agent_id else None,
+        "assigned_agent_email": (emails or {}).get(row.assigned_agent_id),
         "created_at": row.created_at.isoformat(),
     }
 
@@ -42,8 +43,14 @@ def team_cases(
     session: Session = Depends(get_session),
 ):
     rows, total = service.team_cases(session, status, unassigned, limit, offset)
+    emails = service.assignee_emails(session, rows)
     return success(
-        {"items": [_case(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+        {
+            "items": [_case(row, emails) for row in rows],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
     )
 
 
@@ -65,7 +72,8 @@ def assign(
     session: Session = Depends(get_session),
 ):
     case = service.assign(session, supervisor, case_id, payload.agent_id)
-    return success(_case(case), "Case assigned")
+    emails = service.assignee_emails(session, [case])
+    return success(_case(case, emails), "Case assigned")
 
 
 @router.post("/cases/{case_id}/escalate", dependencies=[Depends(csrf_protect)])

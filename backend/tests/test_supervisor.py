@@ -294,3 +294,23 @@ def test_a_case_that_is_not_resolved_cannot_be_reviewed(client, session, team):
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "NOT_RESOLVED"
+
+
+def test_the_assignee_email_is_returned_even_when_they_are_no_longer_assignable(
+    client, session, team
+):
+    # The page needs the name of the holder: without it the select falls back to "Unassigned"
+    # and the case looks unheld.
+    case = make_case(session, team["customer"], "UNDER_REVIEW", agent=team["agent"])
+    role = session.query(Role).filter_by(name="CUSTOMER").one()
+    team["agent"].role_id = role.id
+    session.commit()
+    sign_in(client, "supervisor@example.com")
+
+    items = client.get("/api/v1/supervisor/cases").json()["data"]["items"]
+    listed = client.get("/api/v1/supervisor/agents").json()["data"]
+
+    row = next(item for item in items if item["case_reference"] == case.case_reference)
+    assert row["assigned_agent_id"] == str(team["agent"].id)
+    assert row["assigned_agent_email"] == "agent@example.com"
+    assert "agent@example.com" not in [person["email"] for person in listed]

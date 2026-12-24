@@ -39,6 +39,15 @@ def team_cases(
     return rows, total
 
 
+def assignee_emails(session: Session, cases: list[Case]) -> dict:
+    # The page needs the name of whoever holds a case even when they are no longer assignable
+    # (role changed or deactivated), or it shows the case as unassigned.
+    ids = {case.assigned_agent_id for case in cases if case.assigned_agent_id}
+    if not ids:
+        return {}
+    return dict(session.execute(select(User.id, User.email).where(User.id.in_(ids))).all())
+
+
 def assignable_agents(session: Session) -> list[User]:
     return list(
         session.scalars(

@@ -9,6 +9,7 @@ export type TeamCase = {
   status: string;
   priority: string;
   assigned_agent_id: string | null;
+  assigned_agent_email: string | null;
   created_at: string;
 };
 

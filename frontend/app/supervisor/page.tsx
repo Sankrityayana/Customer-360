@@ -110,6 +110,15 @@ export default function SupervisorPage() {
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm disabled:opacity-50"
                       >
                         <option value="">Unassigned</option>
+                        {/* The holder may no longer be assignable — role changed or the account
+                            was deactivated. Without their own option the browser falls back to
+                            the first one and the case looks unassigned. */}
+                        {row.assigned_agent_id &&
+                        !agents.some((agent) => agent.id === row.assigned_agent_id) ? (
+                          <option key={row.assigned_agent_id} value={row.assigned_agent_id}>
+                            {row.assigned_agent_email ?? row.assigned_agent_id} (not assignable)
+                          </option>
+                        ) : null}
                         {agents.map((agent) => (
                           <option key={agent.id} value={agent.id}>
                             {agent.email}
