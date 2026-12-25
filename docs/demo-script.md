@@ -33,7 +33,7 @@ All four accounts use the password `demo-password-123`.
 
 Sign in as `priya.0@example.com`.
 
-1. **Transactions** — point at the list: 18 synthetic transactions, GBP, statuses.
+1. **Transactions** — point at the list: 24 synthetic transactions, GBP, statuses.
 2. Open one and **raise a dispute** with category *Unrecognised transaction*.
 3. Type the description and submit. The button is disabled while the request is in flight, so
    a double click sends one request.
@@ -72,7 +72,7 @@ Sign in as `supervisor@example.com`, open **Analytics**.
 
 - Cases by status — every status is listed, including the empty ones.
 - By agent — open and resolved per agent.
-- **Median resolution 3.0 h** — the seeded resolved case took three hours.
+- **Median resolution 12.0 h** — fifty-five seeded cases are resolved, from 2 h to 48 h.
 
 > "Median and 90th percentile, not an average: one case left open for a week drags an average
 > anywhere."

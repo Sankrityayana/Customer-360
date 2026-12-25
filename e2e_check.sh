@@ -80,10 +80,10 @@ expect "profile name" \
   "Priya Raman"
 expect "transactions total" \
   "$(curl -s -b /tmp/jar_e2e.txt "$B/customers/me/transactions?limit=3" | json "json.load(sys.stdin)['data']['total']")" \
-  "18"
+  "24"
 expect "cases total" \
   "$(curl -s -b /tmp/jar_e2e.txt "$B/cases" | json "json.load(sys.stdin)['data']['total']")" \
-  "2"
+  "1"
 
 OTHER=$(python3 -c "
 import sqlite3
@@ -101,8 +101,8 @@ curl -s -b /tmp/jar_agent.txt -c /tmp/jar_agent.txt "$B/auth/login" -H 'Content-
   -H "X-CSRF-Token: $ACSRF" -d '{"email":"agent@example.com","password":"demo-password-123"}' >/dev/null
 ACSRF=$(awk '/csrf_token/ {print $7}' /tmp/jar_agent.txt | tail -1)
 
-expect "the agent queue has one waiting case" \
-  "$(curl -s -b /tmp/jar_agent.txt "$B/agent/queue" | json "json.load(sys.stdin)['data']['total']")" "1"
+expect "the agent queue has twenty-five waiting cases" \
+  "$(curl -s -b /tmp/jar_agent.txt "$B/agent/queue" | json "json.load(sys.stdin)['data']['total']")" "25"
 CASE=$(curl -s -b /tmp/jar_agent.txt "$B/agent/queue" | python3 -c "
 import sys, json
 items = json.load(sys.stdin)['data']['items']
@@ -122,9 +122,9 @@ curl -s -b /tmp/jar_admin.txt -c /tmp/jar_admin.txt "$B/auth/login" -H 'Content-
   -H "X-CSRF-Token: $MCSRF" -d '{"email":"admin@example.com","password":"demo-password-123"}' >/dev/null
 MCSRF=$(awk '/csrf_token/ {print $7}' /tmp/jar_admin.txt | tail -1)
 
-expect "admin lists six users" \
+expect "admin lists every account" \
   "$(curl -s -b /tmp/jar_admin.txt "$B/admin/users?limit=20" | json "json.load(sys.stdin)['data']['total']")" \
-  "6"
+  "258"
 
 AGENT_ID=$(curl -s -b /tmp/jar_admin.txt "$B/admin/users?search=agent@" | python3 -c "
 import sys, json
@@ -157,10 +157,10 @@ expect "the supervisor reads the board" \
   "$(status_of -b /tmp/jar_sup.txt "$B/analytics/summary")" "200"
 expect "the board counts the seeded cases" \
   "$(curl -s -b /tmp/jar_sup.txt "$B/analytics/summary" | json "sum(r['count'] for r in json.load(sys.stdin)['data']['by_status'])")" \
-  "4"
-expect "the seeded resolution time is 3.0 h" \
+  "200"
+expect "the seeded resolution time is 12.0 h" \
   "$(curl -s -b /tmp/jar_sup.txt "$B/analytics/summary" | json "json.load(sys.stdin)['data']['resolution']['median_hours']")" \
-  "3.0"
+  "12.0"
 expect "the volume covers fourteen days" \
   "$(curl -s -b /tmp/jar_sup.txt "$B/analytics/summary" | json "len(json.load(sys.stdin)['data']['volume'])")" \
   "14"

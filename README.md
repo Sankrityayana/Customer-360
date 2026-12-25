@@ -107,26 +107,33 @@ python backend/scripts/seed_demo.py --reset
 produces the same data. The script reads the database from `.env`, so no shell variable is
 needed; pass `--url` only to point it somewhere else.
 
-| Account | Password | Transactions |
-|---|---|---|
-| `priya.0@example.com` | `demo-password-123` | 18 |
-| `daniel.1@example.com` | `demo-password-123` | 18 |
-| `meera.2@example.com` | `demo-password-123` | 18 |
+By default it creates **250 customers, 6,000 transactions, 200 cases and 8 staff accounts** —
+about 30 seconds, most of it password hashing. Every size is a flag:
 
-Staff accounts, for the agent portal:
+| Flag | Default | Meaning |
+|---|---|---|
+| `--customers` | 250 | unique customers, each with a name, phone and email |
+| `--per-customer` | 24 | transactions per customer |
+| `--cases` | 200 | cases, spread across the eight statuses |
+| `--agents` | 6 | agent accounts; plus one supervisor and one admin |
+
+Customer accounts are `first.index@example.com` — `priya.0@example.com` through
+`kofi.249@example.com` — all with the password `demo-password-123`.
 
 | Account | Password | Role |
 |---|---|---|
-| `agent@example.com` | `demo-password-123` | AGENT |
+| `agent@example.com` … `agent6@example.com` | `demo-password-123` | AGENT |
 | `supervisor@example.com` | `demo-password-123` | SUPERVISOR |
 | `admin@example.com` | `demo-password-123` | ADMIN |
 
 Merchants, amounts and dates are shaped to look like a real card statement: weighted merchant
 mix, amounts with pence, six months of activity, a small share of pending and reversed rows.
 
-The seed also creates four cases — one `SUBMITTED` and unclaimed, one `ASSIGNED`, one
-`UNDER_REVIEW`, one `RESOLVED` — each with history rows and a note. Without them the agent
-queue opens empty.
+The 200 cases are split by a fixed mix — 25 `SUBMITTED`, 25 `ASSIGNED`, 35 `UNDER_REVIEW`,
+25 `AWAITING_CUSTOMER`, 20 `ESCALATED`, 30 `RESOLVED`, 15 `REJECTED`, 25 `CLOSED` — created
+evenly across the last twelve days, dealt round-robin to the six agents, each with history
+rows and, for the ones in review, an internal note. Resolution times run from 2 h to 48 h and
+never land in the future.
 
 ## Tests
 

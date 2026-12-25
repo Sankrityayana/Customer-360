@@ -12,8 +12,10 @@ from app.models.case import Case
 from app.models.case_message import CaseMessage
 from app.models.customer import Customer
 from app.models.role import Role
+from app.models.transaction import Transaction
 from app.models.user import User
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 PASSWORD = "correct-horse-battery"
@@ -391,7 +393,7 @@ def test_the_seed_gives_every_screen_something_to_show(session):
     ]
 
     assert {"SUBMITTED", "ASSIGNED", "UNDER_REVIEW", "RESOLVED"} <= statuses
-    assert len(unclaimed) == 1, "the queue needs exactly one case to claim"
+    assert len(unclaimed) >= 1, "the queue needs at least one case to claim"
     assert session.query(CaseMessage).count() >= 1, "the notes panel needs content"
 
 
@@ -407,3 +409,38 @@ def test_the_seed_can_run_twice_without_crashing_or_duplicating(session):
     second = (session.query(User).count(), session.query(Case).count())
 
     assert first == second, "a second seed run changed the row counts"
+
+
+def test_no_case_disputes_a_transaction_that_did_not_exist_yet(session):
+    # The case builder took the customer's newest transaction; when the case was older than
+    # that charge, the dispute was raised against something that had not happened.
+    from scripts.seed_demo import build
+
+    build(session, seed=7, customers=40, per_customer=12, cases=60)
+
+    rows = session.execute(
+        select(Transaction.transaction_date, Case.created_at)
+        .join(Case, Case.transaction_id == Transaction.id)
+        .where(Transaction.transaction_date > Case.created_at)
+    ).all()
+
+    assert rows == [], f"{len(rows)} cases dispute a transaction dated after the case"
+
+
+def test_the_name_pool_is_finite_and_says_so():
+    # Asking for more customers than there are unique names hung the loop for ever.
+    from scripts.seed_demo import LAST_NAMES, NAME_CAPACITY, people
+
+    assert len(LAST_NAMES) == len(set(LAST_NAMES)), "a surname is listed twice"
+    names = [name for name, _phone in people(250)]
+    assert len(set(names)) == 250
+    assert len({phone for _name, phone in people(250)}) == 250
+
+    # Exactly the advertised capacity has to work: an earlier bound was eight too high and
+    # asking for it hung.
+    full = people(NAME_CAPACITY)
+    assert len({name for name, _phone in full}) == NAME_CAPACITY
+    assert len({phone for _name, phone in full}) == NAME_CAPACITY
+
+    with pytest.raises(ValueError, match="unique customers"):
+        people(NAME_CAPACITY + 1)
